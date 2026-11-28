@@ -12,8 +12,8 @@ const nz=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const key=x=>nz(x).replace(/[^a-z0-9]+/g," ").trim();
 // casas noturnas: mostra só o nome da casa. Exceções (nome completo): labels DROM, Uniboom, réveillon, formaturas e eventos fora de casa noturna
 const CASAS=/^(atoa na joa|classico da mole|no class|life club floripa|bunker 22|ceu de floripa|tree house bar|conca club|sky park|graffi house campeche|coffeeshop floripa|desgosto bar|boom bar|undr floripa|seu fulano|janela bar|downtown urban club|village concept bar|concept|angra bar)$/;
-const EXC=/uniboom|boiler|desordem|reveillon|formatura|akura|baile do japa|cafezin|revoada|ramonstro|carloto|sena|cenoura|maneira|amaro|josu|cadu vieira|conca club/;
-function casa(x){if(x.pv||x.soc||x.uni||x.own)return x.ev;const p=x.ev.split(/\s+-\s+/),c=p[p.length-1];if(p.length<2||EXC.test(nz(x.ev))||!CASAS.test(key(c)))return x.ev;return c}
+const EXC=/uniboom|boiler|desordem|reveillon|formatura|akura|baile do japa|cafezin|revoada|ramonstro|carloto|sena|cenoura|maneira|amaro|josu|cadu vieira|conca club|venus/;
+function casa(x){if(x.pv||x.soc||x.uni||x.own)return x.ev;const p=x.ev.split(/\s+-\s+/),c=p[p.length-1];if(p.length<2||EXC.test(nz(x.ev)))return x.ev;return c}
 const clean=e=>e.replace(/\s*\(label própria\)/i,"").replace(/\s*\(OMITIR NA AGENDA\)/i,"").trim();
 const tk=s=>{const m=/^(\d\d):(\d\d)/.exec(s[4]);return m?(+m[1]<6?+m[1]+24:+m[1])*60+ +m[2]:9999};
 function priv(x){const n=nz(x);if(/baile de formatura/.test(n))return"";if(/jantar.*formatura/.test(n))return"Jantar de Formatura";if(/casamento|bodas/.test(n))return"Casamento";
