@@ -12,8 +12,8 @@ const nz=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const key=x=>nz(x).replace(/[^a-z0-9]+/g," ").trim();
 // casas noturnas: mostra só o nome da casa. Exceções (nome completo): labels DROM, Uniboom, réveillon, formaturas e eventos fora de casa noturna
 const CASAS=/^(atoa na joa|classico da mole|no class|life club floripa|bunker 22|ceu de floripa|tree house bar|conca club|sky park|graffi house campeche|coffeeshop floripa|desgosto bar|boom bar|undr floripa|seu fulano|janela bar|downtown urban club|village concept bar|concept|angra bar)$/;
-const EXC=/uniboom|boiler|desordem|reveillon|formatura/;
-function casa(x){if(x.pv||x.soc)return x.ev;const p=x.ev.split(/\s+-\s+/),c=p[p.length-1];if(p.length<2||EXC.test(nz(x.ev))||!CASAS.test(key(c)))return x.ev;return c}
+const EXC=/uniboom|boiler|desordem|reveillon|formatura|akura|baile do japa|cafezin|revoada|ramonstro|carloto|sena|cenoura|maneira|amaro|josu|cadu vieira|conca club/;
+function casa(x){if(x.pv||x.soc||x.uni||x.own)return x.ev;const p=x.ev.split(/\s+-\s+/),c=p[p.length-1];if(p.length<2||EXC.test(nz(x.ev))||!CASAS.test(key(c)))return x.ev;return c}
 const clean=e=>e.replace(/\s*\(label própria\)/i,"").replace(/\s*\(OMITIR NA AGENDA\)/i,"").trim();
 const tk=s=>{const m=/^(\d\d):(\d\d)/.exec(s[4]);return m?(+m[1]<6?+m[1]+24:+m[1])*60+ +m[2]:9999};
 function priv(x){const n=nz(x);if(/baile de formatura/.test(n))return"";if(/jantar.*formatura/.test(n))return"Jantar de Formatura";if(/casamento|bodas/.test(n))return"Casamento";
@@ -45,7 +45,7 @@ orderT(rows).forEach(s=>{const k=s[14]*100+s[0];let Dd=days.find(x=>x.k===k);if(
  if(/d.trip/i.test(s[21]||''))ev=up(clean(s[21]));else if(pv)ev=up(pv);else if(gr)ev=up(clean(q.ev||"Grêmio do HU"))+" UFSC";
  else ev=[clean(q.ev),q.loc].filter(x=>x&&x!=="Local não informado").map(up).join(" - ");
  ev=fix(ev);let ci=q.ci;if(/d.trip/i.test(s[21]||'')&&(!ci||ci==="Cidade não informada"))ci="Florianópolis/SC";
- let G=Dd.g.find(x=>x.key===ev+"|"+ci);if(!G)Dd.g.push(G={key:ev+"|"+ci,ev,ci,a:[],gr,pv:!!pv,soc:"PFCAW".includes(s[16]||"")});
+ let G=Dd.g.find(x=>x.key===ev+"|"+ci);if(!G)Dd.g.push(G={key:ev+"|"+ci,ev,ci,a:[],gr,pv:!!pv,soc:"PFCAW".includes(s[16]||""),uni:s[16]==="U",own:/drom/i.test(s[21]||"")||s[18]==="DROM"});
  if(!G.a.includes(s[1]))G.a.push(s[1])});
 const iso=s=>{const y=yr(s),m=(s[14]-1)%12+1;return`${y}-${String(m).padStart(2,"0")}-${String(s[0]).padStart(2,"0")}`};
 const out=days.map(Dd=>{const y=yr(Dd.s);Dd.g.forEach(x=>x.a.sort((p,q)=>(REV[y+'|'+q]||0)-(REV[y+'|'+p]||0)));
