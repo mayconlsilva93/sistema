@@ -10,6 +10,9 @@ const Y=today.getFullYear(),M=today.getMonth()+1,D0=today.getDate();
 const idx=(y,m)=>(y-2023)*12+m;const I0=idx(Y,M),I1=I0+1;
 const nz=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const key=x=>nz(x).replace(/[^a-z0-9]+/g," ").trim();
+// casas noturnas: só o nome da casa, exceto labels-exceção
+const EXC=/uniboom|boiler|desordem/i;
+function casa(x){if(x.pv||x.soc||EXC.test(x.ev))return x.ev;const p=x.ev.split(/\s+-\s+/);return p.length>1?p[p.length-1]:x.ev}
 const clean=e=>e.replace(/\s*\(label própria\)/i,"").replace(/\s*\(OMITIR NA AGENDA\)/i,"").trim();
 const tk=s=>{const m=/^(\d\d):(\d\d)/.exec(s[4]);return m?(+m[1]<6?+m[1]+24:+m[1])*60+ +m[2]:9999};
 function priv(x){const n=nz(x);if(/baile de formatura/.test(n))return"";if(/jantar.*formatura/.test(n))return"Jantar de Formatura";if(/casamento|bodas/.test(n))return"Casamento";
@@ -46,7 +49,7 @@ orderT(rows).forEach(s=>{const k=s[14]*100+s[0];let Dd=days.find(x=>x.k===k);if(
 const iso=s=>{const y=yr(s),m=(s[14]-1)%12+1;return`${y}-${String(m).padStart(2,"0")}-${String(s[0]).padStart(2,"0")}`};
 const out=days.map(Dd=>{const y=yr(Dd.s);Dd.g.forEach(x=>x.a.sort((p,q)=>(REV[y+'|'+q]||0)-(REV[y+'|'+p]||0)));
  const g=Dd.g.filter(x=>!x.gr&&!x.pv).concat(Dd.g.filter(x=>x.gr&&!x.pv),Dd.g.filter(x=>x.pv));
- return{d:iso(Dd.s),shows:g.map(x=>({a:x.a.map(i=>SLUG[i]),ev:x.ev,ci:x.ci.toUpperCase(),priv:x.pv,soc:x.soc||undefined}))}});
+ return{d:iso(Dd.s),shows:g.map(x=>({a:x.a.map(i=>SLUG[i]),ev:casa(x),ci:x.ci.toUpperCase(),priv:x.pv,soc:x.soc||undefined}))}});
 const fs=require('fs'),path=require('path');
 const CO=JSON.parse(fs.readFileSync(path.join(__dirname,'coords.json')));
 const geo=c=>{if(!c)return null;let [n,u]=c.split('/');u=u||'SC';return CO[nz(n).trim()+'/'+u]||null};
