@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node tools/site/pull.mjs && node tools/site/gen.js tools/site/data.js site && rm -f tools/site/data.js
+      - run: node tools/site/pull.mjs && node tools/site/gen.cjs tools/site/data.js site && rm -f tools/site/data.js
         env:
           DROM_BKK: ${{ secrets.DROM_BKK }}
       - run: |
