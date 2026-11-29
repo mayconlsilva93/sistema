@@ -77,4 +77,4 @@ nav button{font-size:14px}.cal{margin-bottom:4px}
 
 /*DTC*/.hd>.dt{align-self:center}
 
-/*IOSF*/@supports (-webkit-touch-callout:none){html,body{overflow-y:visible!important;overflow-x:clip;height:auto!important;min-height:100%}html{background:#0000FF!important}}
+/*IOSF*/@supports (-webkit-touch-callout:none){html,body{overflow-y:visible!important;overflow-x:clip;height:auto!important;min-height:100%}html{background:var(--bg,#fff)!important}body{min-height:100vh!important}}

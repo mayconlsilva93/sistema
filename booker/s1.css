@@ -63,4 +63,4 @@ h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);
 .empty{text-align:center;color:var(--mu);padding:40px 0}
 .sq{position:relative;flex:1 1 260px;min-width:200px}.sres{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:60vh;overflow:auto;background:var(--cd);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:20}.sres button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd);border-radius:0;padding:8px 10px;background:transparent}.sres button:hover,.sres button.on{background:var(--ib)}.sres small{color:var(--mu);display:block}.sres .none{padding:10px;color:var(--mu)}
 
-/*IOSF*/@supports (-webkit-touch-callout:none){html{background:#FF5B1F!important}}
+/*IOSF*/@supports (-webkit-touch-callout:none){html{background:var(--bg,#fff)!important}body{min-height:100vh!important}}
