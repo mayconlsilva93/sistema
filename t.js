@@ -53,7 +53,7 @@ function bar(){var o=document.querySelector(".tbr");if(o)o.remove();var x=T[0];i
  var b=document.createElement("div");b.className="tbr"+(red(x)?" rd":"");b.innerHTML="<i>!</i><span>"+esc(lb(x))+". Prazo: <b>"+esc(pz(x.due))+"</b></span><button type=button aria-label=Fechar>✕</button>";
  b.onclick=e=>{if(e.target.tagName==="BUTTON"){sessionStorage.setItem("tbrx"+F,sk(x));b.remove();return}pop(x)};document.body.appendChild(b)}
 function pop(x){var seen=ls.g("seen")||{};seen[sk(x)]=Date.now();ls.s("seen",seen);var cm=x.k==="cm",m=document.createElement("div");m.className="tpo"+(red(x)?" rd":"");
- var lst=cm&&x.L?'<div class="tl">Shows para informar custos: <b>'+x.L.length+"</b><ul>"+x.L.slice(0,12).map(s=>"<li>"+esc(W[new Date(B,s[19]-1,s[0]).getDay()].replace(/^./,c=>c.toUpperCase())+" "+p2(s[0])+"/"+p2((s[19]-1)%12+1)+" · "+(s[1]||s[2]||""))+"</li>").join("")+"</ul>"+"</div>":"";
+ var lst=cm&&x.L?'<div class="tl">Shows para informar custos: <b>'+x.L.length+"</b><ul>"+x.L.slice(0,12).map(s=>"<li>"+esc(W[new Date(B,s[19]-1,s[0]).getDay()].replace(/^./,c=>c.toUpperCase())+" "+p2(s[0])+"/"+p2((s[19]-1)%12+1)+" · "+(s[1]&&s[2]&&s[1]!==s[2]?s[1]+" ("+s[2]+")":(s[1]||s[2]||"")))+"</li>").join("")+"</ul>"+"</div>":"";
  m.innerHTML='<div role="dialog" aria-modal="true"><div class="th">'+esc(tn(x))+'</div><div class="tb">'+(x.ev?"<h3>"+esc(x.ev)+"</h3>":"")+'<span class="tz">Prazo: '+esc(pz(x.due,1))+"</span><p>"+esc(x.tx||"")+"</p>"+lst+
   '<div class="tbt"><button class="t0" type="button">'+(cm?"Depois":"Lembrar depois")+'</button><button class="t1" type="button">'+(cm?"Informar custos agora":"Já enviei")+"</button></div></div></div>";
  document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector(".t0").onclick=()=>m.remove();
