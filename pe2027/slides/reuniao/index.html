@@ -1,10 +1,15 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DROM · Encerramento 2026</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0000FF;color:#fff;font:600 16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}</style></head>
-<body><p id="m">Abrindo…</p>
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DROM · Encerramento 2026</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#v{position:absolute;top:0;left:0;right:0;bottom:0;text-align:center}#v img{max-width:100%;max-height:100%;position:absolute;top:0;bottom:0;left:0;right:0;margin:auto}#n{position:absolute;right:12px;bottom:8px;color:#888;font:14px Arial,sans-serif}</style></head>
+<body><div id="v"><img id="i" src="s/01.jpg" alt=""></div><div id="n"></div>
 <script>
-(async function(){var m=document.getElementById('m'),b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return b64(s)};
- var k=(location.hash.match(/k=([A-Za-z0-9_-]+)/)||[])[1]||"Hl02AtXsK-FRzmv-AzjCtw";if(!k){m.textContent='Link incompleto. Peça o link de novo à DROM.';return}
- try{var K=await crypto.subtle.importKey('raw',u(k),'AES-GCM',false,['decrypt']);var r=await (await fetch('p.json?v='+Date.now(),{cache:'no-store'})).json();
-  var h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(r.iv)},K,b64(r.ct)));document.open();document.write(h);document.close()}
- catch(e){m.textContent='Não foi possível abrir. Confira se o link está completo.'}})();
+var N=27,c=1,im=document.getElementById('i'),nn=document.getElementById('n'),pre=[];
+function p(k){return 's/'+(k<10?'0':'')+k+'.jpg'}
+function go(k){if(k<1)k=1;if(k>N)k=N;c=k;im.src=p(c);nn.innerHTML=c+' / '+N;for(var j=c+1;j<=c+2&&j<=N;j++){var x=new Image();x.src=p(j);pre.push(x)}try{location.replace('#'+c)}catch(e){}}
+document.onkeydown=function(e){e=e||window.event;var k=e.keyCode;
+if(k==39||k==40||k==34||k==32||k==13||k==417||k==228)go(c+1);else if(k==37||k==38||k==33||k==8||k==412||k==227)go(c-1);else if(k==36)go(1);else if(k==35)go(N);else return true;if(e.preventDefault)e.preventDefault();return false};
+document.onclick=function(e){e=e||window.event;var w=window.innerWidth||document.body.clientWidth;if(e.clientX<w/3)go(c-1);else go(c+1)};
+var sx=null;document.addEventListener&&document.addEventListener('touchstart',function(e){sx=e.touches[0].clientX},false);
+document.addEventListener&&document.addEventListener('touchend',function(e){if(sx==null)return;var d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>40)go(d<0?c+1:c-1);sx=null},false);
+var h=parseInt((location.hash||'').replace('#',''),10);go(h>0?h:1);
 </script></body></html>
