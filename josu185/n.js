@@ -3,11 +3,13 @@
 var VAPID="BGH4ccixrVQN6Qmct71zljsKsyClz5k-Fk0dfzXhfWtIA7b_AAIwZjuWmCO-u8LVX0HswJ80GifqLCno7Wf04-k";
 var B=2023,S=window.DROMDATA.S||[],ls={g:k=>{try{return JSON.parse(localStorage.getItem("josu185_"+k))}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem("josu185_"+k,JSON.stringify(v))}catch(e){}}};
 var log=ls.g("log")||[],prev=ls.g("snap"),now=Date.now();
+/* ordem do sino: mais recente no topo, pela hora de recebimento (ts); estável para empates */
+function srt(L){return L.map((x,i)=>[x,i]).sort((a,b)=>((+b[0].ts||0)-(+a[0].ts||0))||a[1]-b[1]).map(y=>y[0])}
 if(prev)dromDiff(prev,S,B).forEach(x=>log.unshift({t:x.t,b:x.b,ts:now,r:0}));
 ls.s("snap",S);
 /* lembrete: show começando nas próximas 24 h (uma vez por show) */
 var rm=ls.g("rem")||{};/* "Em breve" removido (13/11) */
-ls.s("rem",rm);log=log.filter(x=>x.t!=="Em breve").slice(0,50);ls.s("log",log);
+ls.s("rem",rm);log=srt(log.filter(x=>x.t!=="Em breve")).slice(0,50);ls.s("log",log);
 var top=document.querySelector(".top"),bell=document.createElement("button");bell.className="bell";bell.title="Notificações";
 bell.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i></i>';
 top.insertBefore(bell,document.getElementById("eye"));
@@ -23,7 +25,7 @@ function badge(){if(RDS(log,x=>"josu185|"+x.t+"|"+x.b))ls.s("log",log);var n=log
 var esc=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]);
 function fd(ts){var d=new Date(ts);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 function pushOk(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
-function draw(){pn.innerHTML='<div class="nh"><b>Notificações</b><button class="nx" aria-label="Fechar">✕</button></div>'+
+function draw(){log=srt(log);pn.innerHTML='<div class="nh"><b>Notificações</b><button class="nx" aria-label="Fechar">✕</button></div>'+
  (log.length?log.slice(0,NV).map(x=>'<div class="ni'+(x.r&&!x.h?"":" nu")+'"><b>'+esc(x.t)+"</b><span>"+esc(x.b).split("\n").map(l=>l.replace(/^(\d\d:\d\d(?:-\d\d:\d\d)?|horário a definir)/,"<b>$1</b>").replace(/((?:(?:Dom|Seg|Ter|Qua|Qui|Sex|Sáb) )?\d\d\/\d\d(?:\/\d{2,4})?(?: \d\d:\d\d)?)/g,"<b>$1</b>")).join("<br>")+"</span><em>"+fd(x.ts)+"</em></div>").join("")+(log.length>NV?'<button class="np nm">Ver mais antigas</button>':""):'<p class="ne">Nenhuma notificação ainda.</p>')+
  '<div class="nf">'+(pushOk()?(Notification.permission==="granted"?'<p class="ne">✓ Notificações ativadas neste aparelho.</p><button class="np nr">Reenviar inscrição</button>':Notification.permission==="denied"?'<p class="ne">As notificações estão bloqueadas para este app. Libere nas configurações do celular (Ajustes → Notificações) e toque abaixo.</p><button class="np">Ativar notificações</button>':'<button class="np">Ativar notificações</button>'):'<p class="ne">Para receber notificações no celular, adicione este app à tela de início (Safari: Compartilhar → Adicionar à Tela de Início) e abra por lá.</p>')+
  (window.DROMUPD?'<p class="ne">Dados atualizados em '+window.DROMUPD+"</p>":"")+"</div>";
@@ -58,8 +60,8 @@ var KB=0,KT=0;async function keep(force){if(KB)return;KB=1;try{if(!pushOk()||Not
 keep();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-KT>36e5)keep()});
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.drom==="subchg"){ls.s("subt",0);keep(1)}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)badge()});
-window.DROMNADD=function(L){var t=Date.now();(L||[]).forEach(x=>log.unshift({t:x.t,b:x.b,ts:t,r:0}));log=log.slice(0,50);ls.s("log",log);ls.s("snap",S);badge();if(!pn.hidden)draw()};
+window.DROMNADD=function(L){var t=Date.now();(L||[]).forEach(x=>log.unshift({t:x.t,b:x.b,ts:t,r:0}));log=srt(log).slice(0,50);ls.s("log",log);ls.s("snap",S);badge();if(!pn.hidden)draw()};
 function DROMPQ(add){if(!("caches" in self)||!("serviceWorker" in navigator))return;navigator.serviceWorker.ready.then(r=>{var k="q"+r.scope;return caches.open("drom-push").then(c=>c.match(k).then(x=>x?x.json():[]).then(L=>{if(!L.length)return;c.delete(k);add(L)}))}).catch(()=>{})}
 function DROMKQ(key,url,add){if(!key)return Promise.resolve();var b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));return fetch(url+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>j?crypto.subtle.decrypt({name:"AES-GCM",iv:b(j.iv)},key,b(j.ct)):null).then(x=>{if(!x)return;var o=JSON.parse(new TextDecoder().decode(x));if(o.keep&&o.keep.length)add(o.keep)}).catch(()=>{})}
-var pq=()=>DROMKQ(window.DROMKEY,"st.json",K=>{var seen=ls.g("kid")||[],n=0;K.forEach(x=>{if(seen.indexOf(x.id)<0){seen.push(x.id);log.unshift({t:x.t,b:x.b,ts:x.ts,r:0});n=1}});if(!n)return;ls.s("kid",seen.slice(-60));log.sort((a,b)=>b.ts-a.ts);log=log.slice(0,50);ls.s("log",log);badge();if(!pn.hidden)draw()});setTimeout(pq,2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pq()});if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.drom==="push")setTimeout(pq,800)});
+var pq=()=>DROMKQ(window.DROMKEY,"st.json",K=>{var seen=ls.g("kid")||[],n=0;K.forEach(x=>{if(seen.indexOf(x.id)<0){seen.push(x.id);log.unshift({t:x.t,b:x.b,ts:x.ts,r:0});n=1}});if(!n)return;ls.s("kid",seen.slice(-60));log=srt(log).slice(0,50);ls.s("log",log);badge();if(!pn.hidden)draw()});setTimeout(pq,2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pq()});if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.drom==="push")setTimeout(pq,800)});
 })();
