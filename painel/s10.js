@@ -15,22 +15,24 @@ function nm(a){return NMR[AR[a]]||[String(a+1).padStart(3,"0"),AR[a]]}
 function cid(s){var c=s[3]||"";return /\//.test(c)?c:(c?c+"/SC":"")}
 function hf(s){if(!/^\d\d:\d\d/.test(s[4]||""))return"";var d=+s[15]||60;var t=(+s[4].slice(0,2))*60+(+s[4].slice(3,5))+d;t%=1440;return p2(Math.floor(t/60))+":"+p2(t%60)}
 function real(s){return typeof isR==="function"?isR(s):dOf(s)<=new Date()}
-/* data do pagamento da comissão (col 32): só para shows a partir de nov/2026 (s[14]>=47); sem data -> a mais frequente (empate: a mais recente) entre os shows pagos do mesmo mês, do mesmo artista e, se não houver, de todos */
+/* data do pagamento da comissão (col 32): só para shows a partir de nov/2026 (s[14]>=47); sem data -> o primeiro acerto do artista no mesmo mês feito no dia do recebimento ou depois (nunca antes do show/recebimento) */
 var DC0=47,okd=v=>/^\d{4}-\d\d-\d\d/.test(v||"");
-function dcp(s){if(!(s[14]>=DC0))return"";var v=okd(s[32])?s[32].slice(0,10):"";
- if(!v){var pick=F=>{var n={};F.forEach(q=>{if(okd(q[32])){var k=q[32].slice(0,10);n[k]=(n[k]||0)+1}});return Object.keys(n).sort((a,b)=>n[b]-n[a]||(b>a?1:-1))[0]||""},M=ALL.filter(q=>q[14]===s[14]&&q[10]&&+q[8]>0&&!(q[12]>0));v=pick(M.filter(q=>q[1]===s[1]))||pick(M)}
- return v?v.slice(8,10)+"/"+v.slice(5,7)+"/"+v.slice(0,4):""}
+function dcpI(s){if(!(s[14]>=DC0))return"";if(okd(s[32]))return s[32].slice(0,10);
+ var mn=[iso(dOf(s)),okd(s[30])?s[30].slice(0,10):""].sort().pop();
+ return ALL.filter(q=>q[1]===s[1]&&q[14]===s[14]&&okd(q[32])).map(q=>q[32].slice(0,10)).filter(v=>v>=mn).sort()[0]||""}
+function dcp(s){var v=dcpI(s);return v?v.slice(8,10)+"/"+v.slice(5,7):""}
 /* observações: só o essencial, nas frases usadas nos relatórios feitos à mão */
-function line(s){var c=+s[6]||0,u=+s[7]||0,m=+s[8]||0,b=c-u,rec=!!s[10],pc=b>0?m/b:0,fix=m>0&&Math.abs(pc*100-Math.round(pc*100))>0.05&&Math.abs(pc*100-Math.round(pc*20)*5)>0.6;
- var cpg=rec&&m>0&&!(s[12]>0),ob="",dc=cpg?dcp(s):"";
+/* corte (até): comissão acertada depois do fim do período ainda é "a ser repassada" neste relatório (acertos parciais) */
+function line(s,cut){var c=+s[6]||0,u=+s[7]||0,m=+s[8]||0,b=c-u,rec=!!s[10],pc=b>0?m/b:0,fix=m>0&&Math.abs(pc*100-Math.round(pc*100))>0.05&&Math.abs(pc*100-Math.round(pc*20)*5)>0.6;
+ var di=rec&&m>0&&!(s[12]>0)?dcpI(s):"",cpg=rec&&m>0&&!(s[12]>0)&&(!(s[14]>=DC0)||!!di&&(!cut||di<=iso(cut))),ob="",dc=cpg?dcp(s):"";
  if(!rec&&m>0)ob="Cachê pendente.\nComissão será acertada posteriormente, após a quitação.";else if(!rec)ob="Cachê pendente.";else if(cpg)ob="Comissão paga"+(dc?" em "+dc:"");
- return{dd:dOf(s),loc:s[17]||"",ev:s[21]||"",cid:cid(s),hi:/^\d\d:\d\d/.test(s[4]||"")?s[4].slice(0,5):"",hf:hf(s),c:c,u:u,b:b,pc:fix?"R$"+Math.round(m):Math.round(pc*100)+"%",m:m,rec:rec,cpg:cpg,arep:rec&&m>0&&s[12]>0?m:0,ob:ob}}
+ return{dd:dOf(s),loc:s[17]||"",ev:s[21]||"",cid:cid(s),hi:/^\d\d:\d\d/.test(s[4]||"")?s[4].slice(0,5):"",hf:hf(s),c:c,u:u,b:b,pc:fix?"R$"+Math.round(m):Math.round(pc*100)+"%",m:m,rec:rec,cpg:cpg,arep:rec&&m>0&&!cpg?m:0,ob:ob}}
 function tot(L){var o={n:L.length,rec:0,pen:0,c:0,u:0,b:0,m:0,mp:0,ar:0,bp:0};L.forEach(x=>{o.c+=x.c;o.u+=x.u;o.b+=x.b;o.m+=x.m;if(x.cpg)o.mp+=x.m;o.ar+=x.arep;if(x.rec)o.rec++;else{o.pen++;o.bp+=x.b}});return o}
 var ls={g:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-/* parcial: do dia 1 do mês até a data do último show pago (cachê recebido) que entra neste relatório */
+/* parcial: do primeiro show do mês até a data do último show pago (cachê recebido) que entra neste relatório */
 function sugP(){var a=$x("xfa").value;if(a==="")return;a=+a;var y=+$x("xfy").value,m=+$x("xfm").value,L=ls.g("drom_fp_"+a+"_"+y+"_"+m),d0=new Date(y,m-1,1),fimM=new Date(y,m,0);
  var S=ALL.filter(s=>s[1]===a&&dOf(s)>=d0&&dOf(s)<=fimM&&real(s)),pago=S.filter(s=>s[10]).map(dOf).sort((p,q)=>q-p)[0],d1=pago||new Date(Math.min(new Date(),fimM));
- $x("xfn").value=L?L.n+1:1;$x("xfd0").value=iso(d0);$x("xfd1").value=iso(d1);$x("xff").checked=false}
+ var ini=S.map(dOf).sort((p,q)=>p-q)[0];$x("xfn").value=L?L.n+1:1;$x("xfd0").value=iso(ini||d0);$x("xfd1").value=iso(d1);$x("xff").checked=false}
 function rkey(C){return"drom_frev_"+C.a+"_"+C.t+"_"+(C.t==="a"?C.y0+"-"+C.y:C.y+"_"+C.m+(C.t==="p"?"_P"+C.np:""))}
 function cfg(rv){var a=+$x("xfa").value,t=$x("xft").value,y=+$x("xfy").value,m=+$x("xfm").value,N=nm(a),C={a:a,t:t,y:y,m:m,N:N,em:new Date()};
  if(t==="a"){C.y0=+$x("xfy0").value||y;if(C.y0>y)C.y0=y}else if(t==="p"){C.np=+$x("xfn").value||1;C.fin=$x("xff").checked}
@@ -42,7 +44,7 @@ function cfg(rv){var a=+$x("xfa").value,t=$x("xft").value,y=+$x("xfy").value,m=+
  else C.arq=ym+rf+"_Relatório Financeiro DROM - "+tit+" - "+N[0]+" "+N[1]+rs;
  C.tit=tit;C.dt="Relatório Financeiro DROM - "+tit+" - "+N[1]+rs;return C}
 function build(rv){var C=cfg(rv);if(C.t==="a")return{C:C,A:anual(C)};
- var L=ALL.filter(s=>s[1]===C.a&&dOf(s)>=C.d0&&dOf(s)<=C.d1&&real(s)).sort((p,q)=>dOf(p)-dOf(q)||String(p[4]).localeCompare(String(q[4]))).map(line);return{C:C,L:L,T:tot(L)}}
+ var L=ALL.filter(s=>s[1]===C.a&&dOf(s)>=C.d0&&dOf(s)<=C.d1&&real(s)).sort((p,q)=>dOf(p)-dOf(q)||String(p[4]).localeCompare(String(q[4]))).map(s=>line(s,C.d1));return{C:C,L:L,T:tot(L)}}
 /* ---------- matriz anual ---------- */
 function anual(C){var Y=[];for(var y=C.y0;y<=C.y;y++)Y.push(y);var S=ALL.filter(s=>s[1]===C.a&&real(s));
  var mon=(y,f)=>MC.map((_,i)=>S.filter(s=>dOf(s).getFullYear()===y&&dOf(s).getMonth()===i).reduce((a,s)=>a+f(s),0));
@@ -63,7 +65,7 @@ function hdr(doc,C,W,LGD){var mg=W>250?8:12;doc.setFillColor(...BLUE);doc.rect(0
  var lx=mg,ly=7,lh=W>250?15.5:13,lw=lh*1200/230;
  if(LGD){try{doc.addImage(LGD,"PNG",lx,ly,lw,lh)}catch(e){}}else{try{doc.addImage(FLOGO,"PNG",lx,ly,lh*1.56,lh)}catch(e){}doc.setFont("helvetica","bold");doc.setFontSize(15);doc.setTextColor(...INK);doc.text(C.N[1].toUpperCase(),lx+lh*1.56+4,ly+lh*.68)}
  var x=lx+lw+(W>250?10:6);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...GRY);doc.text("DROM Entretenimento - CNPJ 50.370.359/0001-29",x,11);doc.setTextColor(...INK);doc.setFont("helvetica","bold");doc.setFontSize(W>250?13:11.5);doc.text(C.t==="a"?"Relatório Financeiro Anual":"Relatório Financeiro de Artista",x,17);
- doc.setFontSize(8);var parts=C.t==="a"?[["Artista: ",C.N[0]+" - "+C.N[1]],["Período: ",C.tit]]:[["Artista: ",C.N[0]+" - "+C.N[1]],["Ano: ",String(C.y)],["Mês: ",MN[C.m-1]]].concat(C.t==="p"?[["Período: ",dm(C.d0)+" a "+dm(C.d1)],["",("Parcial "+C.np+(C.fin?" Final":""))]]:[]);
+ doc.setFontSize(8);var parts=C.t==="a"?[["Artista: ",C.N[0]+" - "+C.N[1]],["Período: ",C.tit]]:[["Artista: ",C.N[0]+" - "+C.N[1]],["Ano: ",String(C.y)],["Mês: ",MN[C.m-1]]].concat(C.t==="p"?(C.fin?[]:[["Período: ",dm(C.d0)+" a "+dm(C.d1)]]).concat([["",("Parcial "+C.np+(C.fin?" Final":""))]]):[]);
  var xx=x;parts.forEach(p=>{doc.setFont("helvetica","bold");doc.text(p[0],xx,22.5);xx+=doc.getTextWidth(p[0]);doc.setFont("helvetica","normal");doc.text(p[1],xx,22.5);xx+=doc.getTextWidth(p[1])+5});
  doc.autoTable({startY:7,margin:{left:W-mg-48},tableWidth:48,theme:"grid",styles:{fontSize:7,cellPadding:1.4,lineColor:[150,150,150],lineWidth:.15,textColor:INK},columnStyles:{0:{fontStyle:"bold",fillColor:[245,245,245],cellWidth:26},1:{halign:"center"}},body:[["Data de emissão",ds(C.em)],["Revisão",String(C.rev)]]})}
 function foot(doc,C,W,H){var mg=W>250?8:12,n=doc.getNumberOfPages(),d=C.em,ts=ds(d)+" "+p2(d.getHours())+":"+p2(d.getMinutes());for(var i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...BLUE);doc.setLineWidth(.4);doc.line(mg,H-10,W-mg,H-10);doc.setFontSize(8.5);doc.setFont("helvetica","normal");doc.setTextColor(...GRY);doc.text("DROM Entretenimento  ·  emitido em "+ts,mg,H-5.5);doc.text("Página "+i+" de "+n,W-mg,H-5.5,{align:"right"})}}
@@ -71,8 +73,13 @@ function meta(doc,C){doc.setProperties({title:C.dt,author:"DROM Entretenimento",
 var TS={theme:"grid",styles:{fontSize:7,cellPadding:1.2,overflow:"linebreak",valign:"middle",lineColor:[175,175,175],lineWidth:.12,textColor:INK,halign:"center"},headStyles:{fillColor:BLUE,textColor:255,fontStyle:"bold",halign:"center",valign:"middle"},alternateRowStyles:{fillColor:[246,247,252]}};
 /* larguras fixas (mm, total 281) */
 var CW=[7,17,31,33,26,11,11,19,16,19,10,16,15,50];
-function pixBox(doc,y,x,w,T,isA){var rows=[["Comissão a ser repassada à DROM:",R(T.ar)],[{content:"Pix CNPJ: 50.370.359/0001-29",colSpan:2,styles:{halign:"center",fillColor:LBL,textColor:BLUE,fontStyle:"bold",lineWidth:.5,lineColor:BLUE}}]];if(T.mp>0)rows.push([(isA?"Comissão paga no período:":"Comissão mensal paga:"),R(T.mp)]);
- doc.autoTable({startY:y,margin:{left:x},tableWidth:w,theme:"grid",styles:{fontSize:8,cellPadding:1.7,fontStyle:"bold",textColor:INK,lineColor:[170,170,170],lineWidth:.15},columnStyles:{1:{halign:"right"}},body:rows,didParseCell:d=>{if(d.row.index===0){d.cell.styles.fillColor=BLUE;d.cell.styles.textColor=255}}})}
+/* caixas da comissão: mesma largura, borda, raio, altura e alinhamento (rótulo à esquerda, valor à direita) */
+function pixBox(doc,y,x,w,T,isA){var h=7,g=2.2,pd=3,rr=1.4,B=[["Comissão a ser repassada à DROM:",R(T.ar),BLUE,[255,255,255]],["Pix CNPJ: 50.370.359/0001-29",null,LBL,BLUE]];
+ if(T.mp>0)B.push([(isA?"Comissão paga no período:":"Comissão mensal paga:"),R(T.mp),[255,255,255],INK]);
+ doc.setFontSize(8);doc.setFont("helvetica","bold");doc.setLineWidth(.35);doc.setDrawColor(...BLUE);
+ B.forEach((b,i)=>{var yy=y+i*(h+g);doc.setFillColor(...b[2]);doc.roundedRect(x,yy,w,h,rr,rr,"FD");doc.setTextColor(...b[3]);var ty=yy+h/2+1;
+  if(b[1]==null)doc.text(b[0],x+w/2,ty,{align:"center"});else{doc.text(b[0],x+pd,ty);doc.text(b[1],x+w-pd,ty,{align:"right"})}});
+ doc.setTextColor(...INK);doc.setLineWidth(.2);return y+B.length*(h+g)-g}
 function pdf(r){return Promise.all([libs(),logo(r.C)]).then(v=>{var C=r.C,LGD=v[1],Jx=window.jspdf.jsPDF;
  if(C.t==="a")return pdfA(r,Jx,LGD);
  var doc=new Jx({unit:"mm",format:"a4",orientation:"landscape"}),W=297,H=210,T=r.T;meta(doc,C);hdr(doc,C,W,LGD);
