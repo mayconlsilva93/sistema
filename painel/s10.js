@@ -43,8 +43,9 @@ function cfg(rv){var a=+$x("xfa").value,t=$x("xft").value,y=+$x("xfy").value,m=+
  if(t==="p"){if($x("xfd0").value)C.d0=new Date($x("xfd0").value+"T00:00");if($x("xfd1").value)C.d1=new Date($x("xfd1").value+"T00:00");tit+=" Parcial "+C.np+(C.fin?" Final":"");C.arq=ym+"_P"+C.np+rf+"_Relatório Financeiro DROM - "+tit+" - "+N[0]+" "+N[1]+rs}
  else C.arq=ym+rf+"_Relatório Financeiro DROM - "+tit+" - "+N[0]+" "+N[1]+rs;
  C.tit=tit;C.dt="Relatório Financeiro DROM - "+tit+" - "+N[1]+rs;return C}
+/* mesmo dia: ordem da planilha (como nos relatórios do Drive), não pelo horário */
 function build(rv){var C=cfg(rv);if(C.t==="a")return{C:C,A:anual(C)};
- var L=ALL.filter(s=>s[1]===C.a&&dOf(s)>=C.d0&&dOf(s)<=C.d1&&real(s)).sort((p,q)=>dOf(p)-dOf(q)||String(p[4]).localeCompare(String(q[4]))).map(s=>line(s,C.d1));return{C:C,L:L,T:tot(L)}}
+ var L=ALL.filter(s=>s[1]===C.a&&dOf(s)>=C.d0&&dOf(s)<=C.d1&&real(s)).sort((p,q)=>dOf(p)-dOf(q)||ALL.indexOf(p)-ALL.indexOf(q)).map(s=>line(s,C.d1));return{C:C,L:L,T:tot(L)}}
 /* ---------- matriz anual ---------- */
 function anual(C){var Y=[];for(var y=C.y0;y<=C.y;y++)Y.push(y);var S=ALL.filter(s=>s[1]===C.a&&real(s));
  var mon=(y,f)=>MC.map((_,i)=>S.filter(s=>dOf(s).getFullYear()===y&&dOf(s).getMonth()===i).reduce((a,s)=>a+f(s),0));
