@@ -26,7 +26,7 @@ function dcp(s){var v=dcpI(s);return v?v.slice(8,10)+"/"+v.slice(5,7):""}
 function line(s,cut){var c=+s[6]||0,u=+s[7]||0,m=+s[8]||0,b=c-u,rec=!!s[10],pc=b>0?m/b:0,fix=m>0&&Math.abs(pc*100-Math.round(pc*100))>0.05&&Math.abs(pc*100-Math.round(pc*20)*5)>0.6;
  var di=rec&&m>0&&!(s[12]>0)?dcpI(s):"",cpg=rec&&m>0&&!(s[12]>0)&&(!(s[14]>=DC0)||!!di&&(!cut||di<=iso(cut))),ob="",dc=cpg?dcp(s):"";
  if(!rec&&m>0)ob="Cachê pendente.\nComissão será acertada posteriormente, após a quitação.";else if(!rec)ob="Cachê pendente.";else if(cpg)ob="Comissão paga"+(dc?" em "+dc:"");
- return{dd:dOf(s),loc:s[17]||"",ev:s[21]||"",cid:cid(s),hi:/^\d\d:\d\d/.test(s[4]||"")?s[4].slice(0,5):"",hf:hf(s),c:c,u:u,b:b,pc:fix?"R$"+Math.round(m):Math.round(pc*100)+"%",m:m,rec:rec,cpg:cpg,arep:rec&&m>0&&!cpg?m:0,ob:ob}}
+ return{dd:dOf(s),loc:(s.L0!=null?s.L0:s[17])||"",ev:s[21]||"",cid:cid(s),hi:/^\d\d:\d\d/.test(s[4]||"")?s[4].slice(0,5):"",hf:hf(s),c:c,u:u,b:b,pc:fix?"R$"+Math.round(m):Math.round(pc*100)+"%",m:m,rec:rec,cpg:cpg,arep:rec&&m>0&&!cpg?m:0,ob:ob}}
 function tot(L){var o={n:L.length,rec:0,pen:0,c:0,u:0,b:0,m:0,mp:0,ar:0,bp:0};L.forEach(x=>{o.c+=x.c;o.u+=x.u;o.b+=x.b;o.m+=x.m;if(x.cpg)o.mp+=x.m;o.ar+=x.arep;if(x.rec)o.rec++;else{o.pen++;o.bp+=x.b}});return o}
 var ls={g:k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* parcial: do primeiro show do mês até a data do último show pago (cachê recebido) que entra neste relatório */
@@ -43,9 +43,12 @@ function cfg(rv){var a=+$x("xfa").value,t=$x("xft").value,y=+$x("xfy").value,m=+
  if(t==="p"){if($x("xfd0").value)C.d0=new Date($x("xfd0").value+"T00:00");if($x("xfd1").value)C.d1=new Date($x("xfd1").value+"T00:00");tit+=" Parcial "+C.np+(C.fin?" Final":"");C.arq=ym+"_P"+C.np+rf+"_Relatório Financeiro DROM - "+tit+" - "+N[0]+" "+N[1]+rs}
  else C.arq=ym+rf+"_Relatório Financeiro DROM - "+tit+" - "+N[0]+" "+N[1]+rs;
  C.tit=tit;C.dt="Relatório Financeiro DROM - "+tit+" - "+N[1]+rs;return C}
-/* mesmo dia: ordem da planilha (como nos relatórios do Drive), não pelo horário */
+/* ordem real de apresentação: data da agenda, depois horário (00:00–05:59 = madrugada da noite anterior, vem depois das 22h/23h); horário igual ou ausente -> ordem da planilha */
+function hm(s){var h=s[4]||"";if(!/^\d\d:\d\d/.test(h))return null;var t=(+h.slice(0,2))*60+(+h.slice(3,5));return t<360?t+1440:t}
+function ordS(p,q){var a=hm(p),b=hm(q);return dOf(p)-dOf(q)||(a!=null&&b!=null?a-b:0)||ALL.indexOf(p)-ALL.indexOf(q)}
+/* corte: mensal e parcial final = data de geração (comissões já acertadas até hoje aparecem pagas); parcial = fim do período */
 function build(rv){var C=cfg(rv);if(C.t==="a")return{C:C,A:anual(C)};
- var L=ALL.filter(s=>s[1]===C.a&&dOf(s)>=C.d0&&dOf(s)<=C.d1&&real(s)).sort((p,q)=>dOf(p)-dOf(q)||ALL.indexOf(p)-ALL.indexOf(q)).map(s=>line(s,C.d1));return{C:C,L:L,T:tot(L)}}
+ var L=ALL.filter(s=>s[1]===C.a&&dOf(s)>=C.d0&&dOf(s)<=C.d1&&real(s)).sort(ordS).map(s=>line(s,C.t==="m"||C.fin?C.em:C.d1));return{C:C,L:L,T:tot(L)}}
 /* ---------- matriz anual ---------- */
 function anual(C){var Y=[];for(var y=C.y0;y<=C.y;y++)Y.push(y);var S=ALL.filter(s=>s[1]===C.a&&real(s));
  var mon=(y,f)=>MC.map((_,i)=>S.filter(s=>dOf(s).getFullYear()===y&&dOf(s).getMonth()===i).reduce((a,s)=>a+f(s),0));
