@@ -28,6 +28,7 @@ if(st.cq.length&&now-(st.cqt||0)>=6e5){
     const ref=full?"ao mês de "+MES[(m-1)%12]+" de "+(B+Math.floor((m-1)/12)):Q.length===1?"ao show de "+dt(Q[0]):"a "+Q.length+" shows, realizados entre "+dt(Q[0])+" e "+dt(Q[Q.length-1]);
     const km={keep:1,f:path.basename(app),t:"Comissão recebida!",b:"Você pagou "+brl(tot)+", referente "+ref+". Muito obrigado!"};msgs.push(km);st.keep=(st.keep||[]).concat([{id:now+"-"+m,t:km.t,b:km.b,ts:now}]).slice(-20)}
   st.cq=[];delete st.cqt}
+if(st.cq.length&&process.env.GITHUB_ENV){try{fs.appendFileSync(process.env.GITHUB_ENV,"CQ=1\n")}catch(e){}}/* comissão na fila: agenda nova rodada em 10 min */
 const first=!st.S;st.S=S;
 for(const k of Object.keys(st.rem))if(!S.some(s=>k.startsWith(s[14])))delete st.rem[k];
 {const o=get("st.json");if(JSON.stringify(o)!==JSON.stringify(st))put("st.json",st)}

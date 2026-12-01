@@ -5,6 +5,7 @@ on:
       dry: {description: "1 = só mostrar o que mudaria", required: false, default: "0"}
 permissions:
   contents: write
+  actions: write
 concurrency: {group: sheet, cancel-in-progress: false}
 jobs:
   sync:
@@ -43,3 +44,9 @@ jobs:
           git diff --cached --quiet || (git commit -qm "estado das notificações" && (git push -q || (git pull -q --rebase && git push -q)))
         env:
           DROM_PIN: ${{ secrets.DROM_PIN }}
+      # comissão paga entra numa fila de 10 min: dispara o notify.yml depois disso (o cron do GitHub atrasa muito)
+      - name: agendar comissão recebida
+        if: ${{ env.CQ == '1' }}
+        run: gh workflow run notify.yml --ref main -f atraso=620 || gh workflow run notify.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

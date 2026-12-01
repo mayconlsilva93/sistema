@@ -5,6 +5,8 @@ on:
   schedule:
     - cron: "*/10 * * * *"   # checagem a cada 10 min (comissão recebida)
   workflow_dispatch:
+    inputs:
+      atraso: {description: "segundos de espera antes de rodar", required: false, default: "0"}
 permissions:
   contents: write
 concurrency: notify
@@ -14,6 +16,9 @@ jobs:
     env:
       TZ: America/Sao_Paulo
     steps:
+      - name: espera
+        if: ${{ github.event.inputs.atraso != '' && github.event.inputs.atraso != '0' }}
+        run: sleep ${{ github.event.inputs.atraso }}
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
