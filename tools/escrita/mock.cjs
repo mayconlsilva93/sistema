@@ -27,7 +27,7 @@ function Range(r,c,nr=1,nc=1){const it=f=>{for(let i=0;i<nr;i++)for(let j=0;j<nc
   copyTo:dst=>{it((x,i,j)=>{const y=cell(dst._r+i,dst._c+j);y.v=x.v;y.f=x.f;y.n=x.n})},getRow:()=>r,getLastRow:()=>r+nr-1,getColumn:()=>c,getLastColumn:()=>c+nc-1,getSheet:()=>SH,_r:r,_c:c};return o}
 // validação de dados (como a real): VENDEDOR da planilha do Sena só aceita a lista dele (testa Copiar para outro artista)
 const SENA="1aQHCJ3x0zQyM3HXH8dixSxzonzqmIncYKpCeZcPIHBA",DVAL=(r,c)=>CUR===SENA&&r>4&&c===20?{_l:["Maycon","DROM"],getAllowInvalid:()=>false,getCriteriaType:()=>"VALUE_IN_LIST",getCriteriaValues:()=>[["Maycon","DROM"]]}:null;
-const SH={getName:()=>"PROPOSTAS",getLastRow:lastRow,getLastColumn:lastCol,getRange:(r,c,nr,nc)=>Range(r,c,nr,nc)};
+const SH={getName:()=>"PROPOSTAS",getMaxRows:()=>Math.max(1000,lastRow()),insertRowsAfter:()=>SH,getLastRow:lastRow,getLastColumn:lastCol,getRange:(r,c,nr,nc)=>Range(r,c,nr,nc)};
 const IDS=["1_FIaPSZjz7rr1QwDvC7jL6qCXu09Wh1ZsgTTdearxGs","1mwK96YV00hJhxkakXmm05kD-9G70gt_MbrsT6-C0aME","1WFNLEj2kj-DG5AJh1KmXC1HKcmqT9Ng4uTgp_tzKXic","1aQHCJ3x0zQyM3HXH8dixSxzonzqmIncYKpCeZcPIHBA","1nQ-VVeVJ7Wo-p90uaq_cCy8FKBn-tMIilykq6sws8sQ","1Uy_FTxYsXYIXWKChkJR2gK5LcodeOqbmBfqegBwyATU","1jHL-RMG7X0cw34VwBt851ghvRaIoLBSZtv6PwCdEask","1nUbvXrtmzbRb5Ud-DlyfWW6atBGaJfzUaRtBG5a23Oo",CADU,"1BOOFB3GzJh3KdF8-OL9LQklnR94WjSSOpRtcMf-BvIg","1WaHGhR66OIgVLS762ghUWC3XuEShRbRMUpEGCek1zF8"];
 let CUR="";
 const CACHE={},hm=(v,k)=>Array.from(crypto.createHmac("sha256",Buffer.from(k.map?k.map(x=>x&255):k)).update(Buffer.from(v.map(x=>x&255))).digest()).map(x=>x>127?x-256:x);

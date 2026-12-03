@@ -6,7 +6,9 @@ var TA="Artista Teste",HAS=!!BASE[TA];if(!HAS)BASE[TA]={p:[]};
 Object.keys(BASE).forEach(function(a){(BASE[a].p||[]).forEach(function(p){["ev","loc","cid","cont","tel","obs"].forEach(function(k){if(typeof p[k]==="number")p[k]=String(p[k])})})});/* textos numéricos na planilha (ex.: evento "2024") quebravam a lista */
 var WRA={"Artista Teste":1,"Ramonstro":1,"Carloto":1,"Sena":1,"Cenoura":1,"Maneira":1,"Amaro":1,"Josu":1,"Cadu Vieira":1,"Brinquinho":1,"Liquinho":1};/* liberados no escrita.gs (APPS.booker) */
 function WRT(a){return !!WRA[a]&&!!BASE[a]&&(a!==TA||HAS)}/* artistas com gravação liberada */
-var WS={on:false};if(window.DROMW&&window.DROMBKK)DROMW.cfg("w.json",window.DROMBKK).then(function(w){WS=w;try{if(cur)bar()}catch(e){}}).catch(function(){});
+var WS={on:false},WSP=null;/* escrita: se w.json falhou (rede), tenta de novo a cada uso em vez de ficar desligada a sessão inteira */
+function wsReady(){if(WS.on)return Promise.resolve(WS);if(!WSP)WSP=(window.DROMW&&window.DROMBKK?DROMW.cfg("w.json",window.DROMBKK).catch(function(){return{on:false}}):Promise.resolve({on:false})).then(function(w){if(w&&w.on)WS=w;WSP=null;try{if(cur)bar()}catch(e){}return WS});return WSP}
+wsReady();
 /* campo do Booker -> título da coluna na linha 4 da aba PROPOSTAS ("TÍTULO>1" = coluna sem título logo à direita) */
 var FM={dt:"DATA DO SHOW",st:"STATUS",loc:"LOCAL",ev:"EVENTO",cid:"CIDADE/UF",cat:"CATEGORIA",hi:"HORÁRIO DO EVENTO",hf:"HORÁRIO DO EVENTO>1",ini:"INÍCIO DO SHOW",dur:"DURAÇÃO",eq:"EQUIPAMENTO",obs:"OBSERVAÇÕES",rid:"RIDER HOSPITALIDADE",hosp:"HOSPEDAGEM",prod:"PRODUÇÃO",cont:"CONTRATANTE",tel:"CONTRATANTE>1",vend:"VENDEDOR",dprop:"DATA PROPOSTA",dapr:"DATA APROVAÇÃO",dsin:"VENCIMENTO SINAL",cach:"CACHÊ BRUTO",desp:"DESPESAS",com:"COMISSÃO",ctr:"CONTRATO",nf:"NOTA FISCAL",hn:"nota:INÍCIO DO SHOW"};/* hn = nota da célula INÍCIO DO SHOW (vários horários) */
 var NUMF={cach:1,desp:1,com:1,prod:1};
@@ -34,7 +36,7 @@ function iget(k){return idb().then(function(d){return new Promise(function(ok){v
 function iput(k,v){return idb().then(function(d){return new Promise(function(ok){var t=d.transaction("s","readwrite");t.objectStore("s").put(v,k);t.oncomplete=ok;t.onerror=ok})}).catch(function(){})}
 var SAVED={},NEW=[],CL_=function(o){return JSON.parse(JSON.stringify(o||{}))};
 function ck(){return cur?key(cur.a,cur.p.n):""}
-function dirty(){var k=ck();return !!k&&WRT(cur.a)&&JSON.stringify(OV[k]||{})!==JSON.stringify(SAVED[k]||{})}
+function dirty(){var k=ck();return !!k&&WRT(cur.a)&&!cur.p._pend&&JSON.stringify(OV[k]||{})!==JSON.stringify(SAVED[k]||{})}
 function persist(){return Promise.all([iput("ov",SAVED),iput("new",NEW)])}
 
 /* ---- barra de ações ---- */
@@ -51,13 +53,21 @@ function tbar(){var t=$("bktb");if(!t)return;if(!t.firstChild){t.innerHTML=[["nw
  S("tbds",d,d?"Descartar alterações":"Descartar alterações: nada para descartar");$("tbsv").classList.toggle("dd",d)}
 function bar(){tbar();if(!cur)return;var w=WRT(cur.a),d=dirty();
  $("dvbar").innerHTML='<div class="dvb">'+(w?'<span class="dvst '+(d?"dd":"ok")+'">'+(d?"● Alterações não salvas":"✓ Tudo salvo")+'</span><span class="dvdev">'+(WS.on?"grava na planilha de "+esc(cur.a):"gravação desligada: salvo só neste aparelho")+"</span>":'<span class="dvro">Somente leitura · as edições valem só nesta tela; nada é gravado nas planilhas</span>')+"</div>"+'<div id="dsug"></div>';var lv=LIVE[ck()];if(lv)$("dvbar").querySelector(".dvb").insertAdjacentHTML("beforeend",'<span class="dvlv '+lv.s+'">'+esc(lv.m)+"</span>");finRender();sug()}
+var _bar0=bar;bar=function(){_bar0();if(!cur)return;var b=$("dvbar");if(!b)return;
+ if(cur.p._pend)b.insertAdjacentHTML("afterbegin",'<div class="dvgh pd"><b>Nova (sem nº)</b> criando na planilha… o que você digitar agora será gravado no Nº que a planilha der.</div>');
+ else if(cur.p._gh){b.insertAdjacentHTML("afterbegin",'<div class="dvgh"><b>Esta proposta não está na planilha</b> <span>Os dados abaixo existem só neste aparelho.</span> <button type="button" class="pri" id="ghw">Gravar na planilha</button></div>');$("ghw").onclick=function(){if(dirty())saveLocal(ck(),cur.p,"Salvo neste aparelho").then(ghostWrite);else ghostWrite()}}};
+var ghcss=document.createElement("style");ghcss.textContent=".dvgh{background:#fce8e6;border:2px solid #c5221f;color:#8a1c17;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dvgh.pd{background:#eef0ff;border-color:#0000FF;color:#0000b3}.dvgh span{font-size:12.5px}";document.head.appendChild(ghcss);
 function saveLocal(k,p,msg){SAVED[k]=CL_(OV[k]);var o=OV[k]||{};NEW.forEach(function(x){if(x.n===p.n)Object.assign(x,o)});return persist().then(function(){toast(msg);bar();renderSum()})}
 var BUSY=0;
-function save(){var k=ck(),p=cur.p;if(!WS.on)return saveLocal(k,p,"Salvo neste aparelho");if(BUSY)return Promise.resolve(false);
+function save(){return saveFor(cur.a,cur.p)}
+function saveFor(art,p){var k=key(art,p.n);
+ if(p._gh)return saveLocal(k,p,"Salvo só neste aparelho: esta proposta ainda não está na planilha (use Gravar na planilha)");
+ if(p._pend){toast("Aguardando o Nº da planilha: as alterações vão para ele assim que ela responder");return Promise.resolve(false)}
+ if(!WS.on)return wsReady().then(function(){return WS.on?saveFor(art,p):saveLocal(k,p,"Salvo neste aparelho")});if(BUSY)return Promise.resolve(false);
  var o=OV[k]||{},o0=SAVED[k]||{},ch={};Object.keys(FM).forEach(function(f){var a=o[f],b=o0[f];if(a!==undefined&&JSON.stringify(a)!==JSON.stringify(b)&&!(b===undefined&&String(a)===String(p[f]==null?"":p[f])))ch[f]=a});
  var h=sheetH(ch);if(!h)return saveLocal(k,p,"Salvo (nenhum campo da planilha mudou)");
  BUSY=1;toast("Gravando na planilha…");
- var art=cur.a;return WS.send("editar",art,{n:+p.n,h:h}).then(function(r){BUSY=0;if(!r||!r.ok){wErr(r);return false}
+ return WS.send("editar",art,{n:+p.n,h:h}).then(function(r){BUSY=0;if(!r||!r.ok){wErr(r);return false}
   wsPut(k,ch);return saveLocal(k,p,"Gravado na planilha"+(r.r&&r.r.ign&&r.r.ign.length?" (ignorado: "+r.r.ign.join(", ")+")":"")).then(function(){return true})},function(){BUSY=0;wErr(null);return false})}
 function wErr(r){modal('<b>Não foi gravado na planilha</b><p>'+esc((r&&r.err)||"Falha de conexão. Tente de novo.")+'</p><div class="dvmb"><button class="pri c">OK</button></div>',function(m){m.querySelector(".c").onclick=function(){m.remove()}})}
 /* gravados na planilha: mantidos neste aparelho só até a próxima sincronização (dv.json) trazer os valores */
@@ -65,7 +75,7 @@ var WSV={};function upT(k){var m=/(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/.exec((S
 function wsPut(k,ch){var x=WSV[k]||(WSV[k]={t:0,h:{}});x.t=Date.now();Object.assign(x.h,ch);iput("ws",WSV)}
 function discard(){var k=ck();if(SAVED[k])OV[k]=CL_(SAVED[k]);else delete OV[k];buildForms();buildOpts();renderSum();renderAll();bar();toast("Alterações descartadas")}
 /* bloqueia sair/trocar sem salvar ou descartar */
-window.addEventListener("beforeunload",function(e){if(dirty()){e.preventDefault();e.returnValue="";return""}});
+window.addEventListener("beforeunload",function(e){if(dirty()||PEND){e.preventDefault();e.returnValue="";return""}});
 function guard(fn){if(!dirty()){fn();return}
  modal('<b>Há alterações não salvas nesta proposta.</b><p>Salve ou descarte antes de continuar.</p><div class="dvmb"><button class="c">Voltar</button><button class="x">Descartar e continuar</button><button class="pri y">Salvar e continuar</button></div>',function(m){
   m.querySelector(".c").onclick=function(){m.remove()};
@@ -83,13 +93,51 @@ document.addEventListener("change",function(e){if(e.target.closest&&e.target.clo
 
 /* ---- nova proposta / copiar ---- */
 var FCOPY=["hn","ev","loc","cid","end_local","cat","hi","hf","ini","dur","eq","rid","hosp","prod","obs","cont","tel","vend","cach","desp","com"];
-function nextN(a){var m=0;BASE[a||TA].p.forEach(function(p){m=Math.max(m,+p.n||0)});return m+1}
-function addProp(o,a){a=WRT(a)?a:TA;var p=Object.assign({n:nextN(a),st:"Proposta emitida",dprop:TODAY,vend:"Maycon"},o);p.dow=dowOf(p.dt);
- if(WS.on){var f={};Object.keys(p).forEach(function(k){if(k!=="n"&&p[k]!==null&&p[k]!==undefined&&p[k]!=="")f[k]=p[k]});toast("Criando na planilha…");
-  return WS.send("criar",a,{h:sheetH(f)}).then(function(r){if(!r||!r.ok){wErr(r);return Promise.reject(r)}p.n=r.r.n;f.n=p.n;var ig=(r.r.ign||[]).filter(function(t){return!/^nota:/.test(t)}),IM={};Object.keys(FM).forEach(function(k){IM[FM[k]]=k});ig.forEach(function(t){var k=IM[t];if(k&&k!=="dt")delete p[k]});return addLocal(p,f,a,ig)},function(e){if(e&&e.err!==undefined)throw e;wErr(null);throw e})}
- return addLocal(p,null,a)}
-function addLocal(p,f,a,ig){a=a||TA;BASE[a].p=BASE[a].p.filter(function(x){return x.n!==p.n});BASE[a].p.push(p);NEW.push(Object.assign(CL_(p),{_a:a}));SAVED[key(a,p.n)]={};OV[key(a,p.n)]={};if(f){var k=key(a,p.n);WSV[k]={t:Date.now(),h:{},nw:CL_(p)};iput("ws",WSV);NEW.pop()}
- return persist().then(function(){$("flt").value="all";if($("q"))$("q").value="";$("art").value=a;lastArt=a;fillProps(ovk(a,p.n));toast("Proposta "+numero(p,a)+" criada"+(f?" na planilha de "+a:"")+(ig&&ig.length?" (fora da lista desta planilha, em branco: "+ig.join(", ")+")":""))})}
+/* Nº de proposta nova: SÓ o que a planilha devolve (criar). Antes da resposta a proposta aparece como "nova (sem nº)" (chave provisória);
+   o que for digitado nesse meio tempo é gravado no Nº devolvido. Sem conexão com a planilha não cria nada (nunca inventa Nº). */
+var PSEQ=0,PEND=0;
+function openP(a,n){$("flt").value="all";if($("q"))$("q").value="";$("art").value=a;lastArt=a;fillProps(ovk(a,n))}
+function reSel(){var k=cur?ck():"";fillProps(k)}
+function addProp(o,a){a=WRT(a)?a:TA;
+ return wsReady().then(function(){
+  if(!WS.on){wErr({err:"Sem conexão com a planilha: a proposta não foi criada (nenhum Nº foi reservado). Tente de novo."});return Promise.reject({err:"off"})}
+  var t="nova"+Date.now().toString(36)+(++PSEQ),p=Object.assign({st:"Proposta emitida",dprop:TODAY,vend:"Maycon"},o,{n:t});p.dow=dowOf(p.dt);
+  var f={};Object.keys(p).forEach(function(k){if(k!=="n"&&p[k]!==null&&p[k]!==undefined&&p[k]!=="")f[k]=p[k]});
+  p._pend=1;PEND++;BASE[a].p.push(p);SAVED[key(a,t)]={};OV[key(a,t)]={};openP(a,t);toast("Criando na planilha…");
+  return WS.send("criar",a,{h:sheetH(f)}).then(function(r){PEND--;
+    if(!r||!r.ok||!r.r||!/^\d+$/.test(String(r.r.n))){failNew(a,p,r);return Promise.reject(r||{err:""})}
+    var ig=(r.r.ign||[]).filter(function(x){return!/^nota:/.test(x)}),IM={};Object.keys(FM).forEach(function(k){IM[FM[k]]=k});ig.forEach(function(x){var k=IM[x];if(k&&k!=="dt")delete p[k]});
+    return fixN(a,p,+r.r.n,ig)},
+   function(e){PEND--;failNew(a,p,{err:"falha de conexão",pend:1});throw {err:"falha de conexão"}})})}
+/* resposta do criar: troca a chave provisória pelo Nº da planilha em BASE, OV, SAVED, WSV, seletor e formulário aberto; grava o que foi digitado */
+function fixN(a,p,n,ig){var tk=key(a,p.n),nk=key(a,n);
+ BASE[a].p=BASE[a].p.filter(function(x){return x===p||String(x.n)!==String(n)});
+ p.n=n;delete p._pend;OV[nk]=OV[tk]||{};SAVED[nk]=SAVED[tk]||{};delete OV[tk];delete SAVED[tk];delete LIVE[tk];
+ var q=CL_(p);WSV[nk]={t:Date.now(),h:{},nw:q,sv:1};iput("ws",WSV);
+ return persist().then(function(){reSel();toast("Proposta "+numero(p,a)+" criada na planilha de "+a+(ig&&ig.length?" (fora da lista desta planilha, em branco: "+ig.join(", ")+")":""));
+  if(JSON.stringify(OV[nk])!==JSON.stringify(SAVED[nk]))return saveFor(a,p)}).then(function(){return{a:a,p:p}})}
+/* criar falhou: sem confirmação (pode ter sido criada) ou já com dados digitados -> fica "fora da planilha" neste aparelho, com Gravar na planilha; senão some */
+function failNew(a,p,r){var tk=key(a,p.n),o=OV[tk]||{};delete p._pend;
+ if((r&&r.pend)||Object.keys(o).length){p._gh=1;Object.assign(p,o);OV[tk]={};SAVED[tk]={};NEW.push(Object.assign(CL_(p),{_a:a}));persist()}
+ else{BASE[a].p=BASE[a].p.filter(function(x){return x!==p});delete OV[tk];delete SAVED[tk]}
+ reSel();wErr({err:((r&&r.err)||"Falha de conexão.")+(p._gh?" A proposta ficou só neste aparelho, marcada “Esta proposta não está na planilha”: confira a planilha e use Gravar na planilha.":"")})}
+/* ---- proposta só neste aparelho (fora da planilha): Gravar na planilha ---- */
+var _num=numero;numero=function(r,a){if(r&&r._pend)return"nova (sem nº)";if(r&&r._gh)return"⚠ fora da planilha"+(/^\d+$/.test(String(r.n))?" (era "+r.n+")":"");return _num(r,a)};
+function ghFields(a,p){var r=R(a,p),f={};Object.keys(FM).forEach(function(k){if(r[k]!==null&&r[k]!==undefined&&r[k]!=="")f[k]=r[k]});return f}
+function ghostWrite(){if(!cur||!cur.p._gh)return;var a=cur.a,p=cur.p,r=R(a,p),lc=function(x){return String(x||"").trim().toLowerCase()};
+ var rows=BASE[a].p.filter(function(x){return!x._gh&&!x._pend&&/^\d+$/.test(String(x.n))}).sort(function(x,y){return y.n-x.n});
+ var def=rows.filter(function(x){return x.dt===r.dt&&lc(x.loc)===lc(r.loc)})[0];/* padrão: a linha mais recente do artista com a mesma data e local */
+ modal('<b>Gravar na planilha de '+esc(a)+'</b><p>Os campos preenchidos desta proposta serão gravados na linha escolhida (substituem os que estiverem lá). Depois esta cópia local é apagada.</p><label class="dvl">Gravar em <select id="ghn"><option value="">Criar uma nova linha na planilha</option>'+rows.slice(0,500).map(function(x){return'<option value="'+x.n+'"'+(x===def?" selected":"")+">Nº "+x.n+" · "+br(x.dt)+" · "+esc((x.loc||x.ev||"").slice(0,40))+" · "+esc(x.st||"")+"</option>"}).join("")+'</select></label><div class="dvmb"><button class="c">Cancelar</button><button class="pri y">Gravar</button></div>',function(m){
+  m.querySelector(".c").onclick=function(){m.remove()};
+  m.querySelector(".y").onclick=function(){var tn=m.querySelector("#ghn").value;m.remove();var f=ghFields(a,p),h=sheetH(f);if(!h){toast("Nada para gravar");return}toast("Gravando na planilha…");
+   wsReady().then(function(){if(!WS.on){wErr({err:"Sem conexão com a planilha. Tente de novo."});return}
+    return WS.send(tn?"editar":"criar",a,tn?{n:+tn,h:h}:{h:h}).then(function(x){if(!x||!x.ok||!x.r){wErr(x);return}ghostDone(a,p,tn?+tn:+x.r.n,f,x.r.ign||[])},function(){wErr(null)})})}})}
+function ghostDone(a,p,n,f,ig){var gk=key(a,p.n),nk=key(a,n),IM={};Object.keys(FM).forEach(function(k){IM[FM[k]]=k});ig.forEach(function(x){var k=IM[x];if(k&&k!=="dt")delete f[k]});
+ BASE[a].p=BASE[a].p.filter(function(x){return x!==p});NEW=NEW.filter(function(x){return!(String(x.n)===String(p.n)&&(x._a||TA)===a)});delete WSV[gk];delete SAVED[gk];delete OV[gk];
+ var t=BASE[a].p.filter(function(x){return String(x.n)===String(n)})[0];
+ if(!t){t=Object.assign({n:n},f);t.dow=dowOf(t.dt);BASE[a].p.push(t);WSV[nk]={t:Date.now(),h:{},nw:CL_(t),sv:1}}
+ wsPut(nk,f);SAVED[nk]=Object.assign(SAVED[nk]||{},f);OV[nk]=CL_(SAVED[nk]);
+ return persist().then(function(){openP(a,n);toast("Gravado na planilha no Nº "+n+(ig.length?" (ignorado: "+ig.join(", ")+")":""))})}
 function newProp(){var d=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
  var a0=cur&&WRT(cur.a)?cur.a:WRT($("art").value)?$("art").value:TA;
  modal('<b>Nova proposta</b><label class="dvl">Artista <select id="nwa">'+wArts().map(function(a){return'<option'+(a===a0?" selected":"")+">"+esc(a)+"</option>"}).join("")+'</select></label><label class="dvl">Data do show <input type="date" id="nwd" value="'+d+'"></label><label class="dvl">Evento <input id="nwe" placeholder="Nome do evento"></label><label class="dvl">Local <input id="nwl" placeholder="Casa / espaço"></label><div class="dvmb"><button class="c">Cancelar</button><button class="pri y">Criar</button></div>',function(m){
@@ -110,7 +158,7 @@ function copyFrom(){pickList("Copiar dados de outra proposta",function(x){applyF
 function copyTo(){var r=cur_();
  modal('<b>Copiar esta proposta para…</b><label class="dvl">Artista <select id="cta">'+wArts().map(function(a){return'<option'+(a===cur.a?" selected":"")+">"+esc(a)+"</option>"}).join("")+'</select></label><label class="dvl">Nova data <input type="date" id="ctd" value="'+esc(r.dt||"")+'"></label><div class="dvmb"><button class="c">Cancelar</button><button class="pri y">Criar cópia</button></div>',function(m){
   m.querySelector(".c").onclick=function(){m.remove()};
-  m.querySelector(".y").onclick=function(){var dt=m.querySelector("#ctd").value;if(!dt){toast("Informe a data");return}var ta=m.querySelector("#cta").value;m.remove();var o={dt:dt};FCOPY.forEach(function(f){if(r[f]!==undefined&&r[f]!==null&&r[f]!=="")o[f]=r[f]});addProp(o,ta).then(function(){var k=ck(),ov=OV[k];Object.keys(r).forEach(function(f){if(/^(o_|ct_)/.test(f))ov[f]=r[f]});SAVED[k]=CL_(ov);persist();buildForms();buildOpts();renderAll()}).catch(function(){})}})}
+  m.querySelector(".y").onclick=function(){var dt=m.querySelector("#ctd").value;if(!dt){toast("Informe a data");return}var ta=m.querySelector("#cta").value;m.remove();var o={dt:dt};FCOPY.forEach(function(f){if(r[f]!==undefined&&r[f]!==null&&r[f]!=="")o[f]=r[f]});addProp(o,ta).then(function(x){var k=key(x.a,x.p.n),ov=OV[k]||(OV[k]={});Object.keys(r).forEach(function(f){if(/^(o_|ct_)/.test(f))ov[f]=r[f]});SAVED[k]=CL_(ov);persist();buildForms();buildOpts();renderAll()}).catch(function(){})}})}
 
 /* ---- semelhantes ---- */
 var SALL=0;
@@ -170,7 +218,7 @@ function okm(t){var m=emd('<div class="okm"><i>✓</i><p class="tt">'+esc(t)+'</
 function erro(t){var m=emd('<div class="okm"><i style="background:#c5221f">!</i><p class="tt">Não foi gravado na planilha</p><p class="sb" style="margin-top:8px">'+esc(t)+'</p><div class="bt"><button class="ok">OK</button></div></div>');m.querySelector(".ok").onclick=ecl}
 function wait(m){var b=m.querySelectorAll(".bt button");b.forEach(function(x){x.disabled=true});var o=m.querySelector(".ok");if(o)o.textContent="Gravando…"}
 /* grava (planilha do Artista Teste via escrita.gs; sem URL em w.json: só neste aparelho) e aplica localmente até a próxima sincronização */
-function wfin(op,d,loc,msg,m){var k=ck(),a=cur.a,p=cur.p;
+function wfin(op,d,loc,msg,m){var k=ck(),a=cur.a,p=cur.p;if(p._pend||p._gh){ecl();erro(p._pend?"Aguarde o Nº da planilha":"Esta proposta não está na planilha: use Gravar na planilha");return}
  function apply(){delete loc.recpor;var o=OV[k]||(OV[k]={}),s0=SAVED[k]||(SAVED[k]={});Object.assign(o,loc);Object.assign(s0,loc);wsPut(k,loc);persist();if(cur&&ck()===k){renderSum();bar()}ecl();okm(msg+(WS.on?"":" (só neste aparelho)"))}
  if(!WS.on){apply();return}wait(m);
  WS.send(op,a,Object.assign({n:+p.n},d)).then(function(r){if(r&&r.ok){apply();return}ecl();erro((r&&r.err)||"falha de conexão")},function(){ecl();erro("falha de conexão")})}
@@ -243,9 +291,15 @@ document.head.appendChild(fcss);
 /* ---- início ---- */
 var css=document.createElement("style");css.textContent='.dvb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dvb button[disabled]{opacity:.45;cursor:default}.dvsep{flex:1}.dvst{font-weight:700;font-size:13px}.dvst.dd{color:#c00}.dvst.ok{color:#188038}.dvro{font-size:12px;color:#666}.dvdev{font-size:11px;background:#FFF602;color:#000;border-radius:6px;padding:2px 8px;font-weight:700}.dvgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}@media(max-width:900px){.dvgrid{grid-template-columns:1fr}}.dvside{min-width:0}.dvside .dvcf{grid-template-columns:1fr 1fr!important}.dvside .dvcf label{min-width:0}.dvsi{border-top:1px solid #eee;padding:8px 0;font-size:13px}.dvsi small{display:block;color:#666}.dvsi button{margin-top:4px;font-size:12px;padding:3px 8px}.dvseg{display:inline-flex;border:1px solid #ccc;border-radius:8px;overflow:hidden;margin:4px 0 8px}.dvseg button{border:0;border-radius:0;padding:5px 10px;background:#fff}.dvseg button.on{background:#FF5B1F;color:#fff}.dvm{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px}.dvmc{background:#fff;color:#111;border-radius:14px;padding:18px;width:min(560px,100%);max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:8px}.dvmb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}.dvl{display:flex;flex-direction:column;font-size:13px;gap:3px}.dvpl{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}.dvpl button{text-align:left;padding:7px 9px;font-size:13px}.dvpl small{display:block;color:#666}#pkq{padding:8px;border-radius:8px;border:1px solid #ccc}.dvsg{display:block;margin-top:3px;font-size:11.5px;padding:2px 8px;border-radius:6px;border:1px dashed #FF5B1F;background:#FFF2EC;color:#a33a00;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.dvsb{margin-top:8px;font-size:13px;background:#FFF2EC;border:1px solid #FFCDB8;border-radius:8px;padding:6px 10px}.dvsb button{margin-left:8px;font-size:12px;padding:3px 8px}.dvch{display:flex;justify-content:space-between;align-items:center}.dvcr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:15px}.dvcr b{font-size:22px}.dvcr small{color:#666}.dvck{flex-direction:row!important;align-items:center;gap:6px}.dvcf input[type=number],.dvcf select{padding:9px 10px;border:1px solid #d9d9d9;border-radius:9px;width:100%;box-sizing:border-box;font:inherit;background:#fff}';document.head.appendChild(css);
 Promise.all([iget("ov"),iget("new"),iget("ws")]).then(function(v){SAVED=v[0]||{};NEW=v[1]||[];WSV=v[2]||{};
- var wch=0;Object.keys(WSV).forEach(function(k){var x=WSV[k],ut=upT(k);if(ut&&ut>x.t+60e3){delete WSV[k];wch=1;if(SAVED[k])Object.keys(FM).concat(FX).forEach(function(f){delete SAVED[k][f]});return}
-  var xa=String(k).split("|")[0];if(x.nw&&BASE[xa]&&!BASE[xa].p.some(function(y){return y.n===x.nw.n}))BASE[xa].p.push(CL_(x.nw));SAVED[k]=Object.assign(SAVED[k]||{},x.h)});if(wch){iput("ws",WSV);iput("ov",SAVED)}
- NEW.forEach(function(p){var na=BASE[p._a]?p._a:TA,q=CL_(p);delete q._a;if(!BASE[na].p.some(function(x){return x.n===p.n}))BASE[na].p.push(q)});
+ /* Nºs que existem nos dados do servidor (sincronização), antes de juntar o que é só deste aparelho */
+ var SN={};Object.keys(BASE).forEach(function(a){var o=SN[a]={};(BASE[a].p||[]).forEach(function(p){o[String(p.n)]=1})});
+ var inS=function(a,n){return/^\d+$/.test(String(n))&&!!(SN[a]&&SN[a][String(n)])};
+ var wch=0;Object.keys(WSV).forEach(function(k){var x=WSV[k],ut=upT(k),xa=String(k).split("|")[0];
+  /* criada aqui e ausente da planilha: Nº não dado pela planilha (sem sv) ou sumiu depois da sincronização -> fantasma com "Gravar na planilha" */
+  if(x.nw&&BASE[xa]&&!inS(xa,x.nw.n)&&(!x.sv||(ut&&ut>x.t+60e3))){var g=CL_(x.nw);g._gh=1;BASE[xa].p.push(g);SAVED[k]=Object.assign(SAVED[k]||{},x.h);return}
+  if(ut&&ut>x.t+60e3){delete WSV[k];wch=1;if(SAVED[k])Object.keys(FM).concat(FX).forEach(function(f){delete SAVED[k][f]});return}
+  if(x.nw&&BASE[xa]&&!BASE[xa].p.some(function(y){return String(y.n)===String(x.nw.n)}))BASE[xa].p.push(CL_(x.nw));SAVED[k]=Object.assign(SAVED[k]||{},x.h)});if(wch){iput("ws",WSV);iput("ov",SAVED)}
+ NEW.forEach(function(p){var na=BASE[p._a]?p._a:TA,q=CL_(p);delete q._a;if(inS(na,p.n))return;q._gh=1;if(!BASE[na].p.some(function(x){return String(x.n)===String(p.n)}))BASE[na].p.push(q)});
  Object.keys(SAVED).forEach(function(k){OV[k]=CL_(SAVED[k])});
  var arts=ORDER.filter(function(a){return BASE[a]&&BASE[a].p&&BASE[a].p.length});$("art").innerHTML='<option value="">Todos os artistas</option>'+arts.map(function(a){return'<option value="'+esc(a)+'">'+esc(a)+"</option>"}).join("");$("art").value="";fillProps()})
 
@@ -321,7 +375,7 @@ function finRender(){var sd=document.querySelector(".dvside");if(!sd)return;var 
   +(w?(pg?'<p class="finh">Comissão paga: custos e cachê ficam bloqueados aqui (edite direto na planilha).</p>':""):'<p class="finh">Disponível quando a gravação for liberada para este artista.</p>')+"</div>";finBind()}
 /* detalhe dos custos: a nota da célula DESPESAS não vem na sincronização (IMPORTRANGE não copia notas); lida na hora pelo escrita.gs (op "notas") */
 function parseNota(t){var d={},n=0;String(t||"").split("\n").forEach(function(l){var m=/^(.+?):\s*R\$\s*([\d.,]+)\s*$/.exec(l.trim());if(!m)return;CI.forEach(function(c){if(c[1]===m[1].trim()){d[c[0]]=pv(m[2]);n++}})});return n?d:null}
-var _cu=custos;custos=function(r){var k=ck();if(CUD[k]||!WS.on||!num(r.desp)){_cu(r);return}toast("Lendo o detalhe dos custos na planilha…");var a=cur.a,n=+cur.p.n;
+var _cu=custos;custos=function(r){var k=ck();if(CUD[k]||!WS.on||cur.p._pend||cur.p._gh||!num(r.desp)){_cu(r);return}toast("Lendo o detalhe dos custos na planilha…");var a=cur.a,n=+cur.p.n;
  WS.send("notas",a,{n:n}).then(function(x){var t=x&&x.ok&&x.r&&x.r.notas&&x.r.notas[String(n)],d=parseNota(t);if(d){CUD[k]={det:d,tot:num(r.desp)};iput("cud",CUD)}if(ck()===k)_cu(cur_())},function(){if(ck()===k)_cu(cur_())})};
 var css2=document.createElement("style");css2.textContent='#finp .fin{border:0;margin:0;padding:0}#finp .fit{margin-bottom:12px}#finp .fil{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:#f6f6f6;border-radius:10px;padding:7px 10px;margin-bottom:6px}#finp .fil small{font-size:12px;color:#666}#finp .fil b{font-size:14px;text-align:right}#finp .fil b.ok{color:#0a8a07}#finp .fil b.pa{color:#b25b00}#finp .fil b.pe{color:#c5221f}#finp .fit button{display:block;width:100%;height:42px;border-radius:21px;border:0;color:#fff;font:700 14px/1 inherit;cursor:pointer}#finp .fb1{background:#FF5B1F;color:#0a0a0a!important}#finp .fb2{background:#0a8a07}#finp .fb3{background:#0000FF}#finp .fdn{background:#e6f4e6;color:#0a8a07!important}#finp .fit button:disabled{background:#e6e6e6!important;color:#999!important;cursor:not-allowed}#finp h2{margin-top:0}'
  +'.fhl{display:block;font-size:11px;color:#888;margin-top:3px;line-height:1.3}#forms input.ro,#forms select:disabled{background:#f3f3f1;color:#555}#forms select{padding:9px 10px;border:1px solid #d9d9d9;border-radius:9px;width:100%;box-sizing:border-box;font:inherit;background:#fff;color:inherit}#forms .er{color:#c5221f;font-size:12px;margin:3px 0 0;font-weight:600}';document.head.appendChild(css2);
@@ -360,7 +414,7 @@ var LIVE={},LT=Object.assign({},FM,{rec:"CACHÊ RECEBIDO?",recpor:"RECEBIDO POR"
 var LAL={"INÍCIO DO SHOW":["INÍCIO DO SET"],"DURAÇÃO":["DURAÇÃO TOTAL"],"RIDER HOSPITALIDADE":["RIDER CAMARIM"]},LTM={hi:1,hf:1,ini:1,dur:1};
 function nhc(t){return String(t==null?"":t).replace(/\(.*?\)/g," ").replace(/\s+/g," ").trim().toUpperCase()}
 function lidx(T,t){var m=/^(.*?)>(\d+)$/.exec(t),b=nhc(m?m[1]:t),c=[b].concat((LAL[b]||[]).map(nhc));for(var j=0;j<c.length;j++){var i=T.indexOf(m?c[j]+">1":c[j]);if(i>=0)return i}return -1}
-function live(){if(!cur||!WS.on||!WS.send)return;var k=ck(),a=cur.a,p=cur.p,n=+p.n,t0=Date.now();LIVE[k]={s:"ld",m:"lendo a planilha…"};bar();
+function live(){if(!cur||!WS.on||!WS.send||cur.p._pend||cur.p._gh)return;var k=ck(),a=cur.a,p=cur.p,n=+p.n,t0=Date.now();LIVE[k]={s:"ld",m:"lendo a planilha…"};bar();
  WS.send("ler",a,{n:n}).then(function(x){if(!x||!x.ok||!x.r)throw x;var r=x.r,T=r.cols,row=null,disp=null;
   if(r.n){row=r.rows[0];disp=r.disp&&r.disp[0]}else{var iN=T.indexOf("Nº");(r.rows||[]).forEach(function(z){if(String(+z[iN])===String(n))row=z})}
   if(!row)throw{err:"proposta não encontrada na planilha"};
