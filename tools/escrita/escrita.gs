@@ -149,7 +149,9 @@ function opCriar(S,p){
       last=DADOS-1,mx=0,free=-1;
   L.forEach(function(x,i){if(x===''||isNaN(+x))return;var vazia=!String((D[i]||[''])[0]).trim()&&!String((T[i]||[''])[0]).trim();
     if(vazia){if(free<0)free=i}else{last=DADOS+i;mx=Math.max(mx,+x)}});
-  var r,n;if(free>=0){r=DADOS+free;n=+L[free]}else{r=last+1;n=mx+1}
+  /* Nº da nova proposta = maior Nº usado + 1; usa a linha já numerada com esse Nº (se existir), senão a 1ª livre */
+  var r,n=mx+1,fx=-1;L.forEach(function(x,i){if(fx<0&&+x===n&&!String((D[i]||[''])[0]).trim()&&!String((T[i]||[''])[0]).trim())fx=i});
+  if(fx>=0){r=DADOS+fx;free=fx}else if(free>=0){r=DADOS+free;free=-1}else{r=last+1}
   if(r>sh.getMaxRows())sh.insertRowsAfter(sh.getMaxRows(),1);   /* só cria 1 linha se realmente não houver nenhuma */
   if(free<0&&last>=DADOS){var src=sh.getRange(last,1,1,lc),F=src.getFormulas()[0];
     src.copyTo(sh.getRange(r,1,1,lc));   /* formatação, validações e fórmulas da linha anterior */
