@@ -63,6 +63,6 @@ function conf(x,pm){var c=document.createElement("div");c.className="tpo cf";c.i
  c.querySelector(".t1").onclick=async()=>{c.remove();pm.remove();DONE[x.id]=Date.now();var d=ls.g("done")||[];d.push(x.id);ls.s("done",d.slice(-100));T=T.filter(y=>y.id!==x.id);bar();
   try{var iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},K,new TextEncoder().encode(JSON.stringify({id:x.id,f:x._f||F,ts:Date.now()}))));
    await fetch(URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({app:"tarok",iv:b6(iv),ct:b6(ct)})})}catch(e){}}}
-window.DROMTAR={reload:load,list:()=>T};
+window.DROMTAR={reload:load,list:()=>T,open:pop};
 load();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)auto()},10*60e3);
 })();
