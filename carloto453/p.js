@@ -37,7 +37,7 @@ document.addEventListener("click",function(e){var r=e.target.closest&&e.target.c
 document.addEventListener("keydown",function(e){var r=e.target.closest&&e.target.closest(".prl[data-n]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();prPop(r.dataset.n,r.dataset.st)}if(e.key==="Escape"){var o=document.querySelector(".prpop");if(o)o.remove()}});
 function view(){
  var hoje=new Date(Date.now()-216e5);hoje=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());
- var hiso=hoje.getFullYear()+"-"+P2(hoje.getMonth()+1)+"-"+P2(hoje.getDate());var ult=PR.filter(p=>p[6]&&p[6]<=hiso)/* atualização com data futura (planilha) não entra */.sort((a,b)=>a[6]<b[6]?1:a[6]>b[6]?-1:(+b[7])-(+a[7])).slice(0,10);
+ var hr=new Date(),hiso=hr.getFullYear()+"-"+P2(hr.getMonth()+1)+"-"+P2(hr.getDate());/* data real de hoje (sem o recuo de 6 h) e só a parte AAAA-MM-DD: status com hora ("2026-12-03T15:09") de hoje entra */var ult=PR.filter(p=>p[6]&&String(p[6]).slice(0,10)<=hiso)/* atualização com data futura (planilha) não entra */.sort((a,b)=>a[6]<b[6]?1:a[6]>b[6]?-1:(+b[7])-(+a[7])).slice(0,10);
  var and=PR.filter(p=>!FECH[p[2]]&&new Date(BB,p[0]-1,p[1])>=hoje).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  return'<h3 class="prh">ÚLTIMAS ATUALIZAÇÕES</h3><div class="prc">'+(ult.length?ult.map(p=>ln(p,FECH[p[2]]?"ok":RUIM[p[2]]?"no":"")).join(""):'<p class="mu">Nenhuma proposta.</p>')+"</div>"+
   '<h3 class="prh">PROPOSTAS EM ANDAMENTO</h3><div class="prc">'+(and.length?and.map(p=>ln(p,RUIM[p[2]]?"no":"")).join(""):'<p class="mu">Nenhuma proposta em andamento.</p>')+"</div>"}

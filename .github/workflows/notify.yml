@@ -9,6 +9,7 @@ on:
       atraso: {description: "segundos de espera antes de rodar", required: false, default: "0"}
 permissions:
   contents: write
+  actions: write
 concurrency: notify
 jobs:
   push:
@@ -20,6 +21,7 @@ jobs:
         if: ${{ github.event.inputs.atraso != '' && github.event.inputs.atraso != '0' }}
         run: sleep ${{ github.event.inputs.atraso }}
       - uses: actions/checkout@v4
+        with: { ref: main }   # depois da espera: lê o st.json mais novo (senão reenviaria o que outra rodada já mandou)
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install --prefix tools --no-audit --no-fund
@@ -33,3 +35,9 @@ jobs:
           git config user.name "drom-bot"; git config user.email "drom-bot@users.noreply.github.com"
           for f in */st.json */subs.json dev/*/st.json dev/*/subs.json tools/tarst.json; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet || (git commit -m "estado das notificações" && git pull --rebase && git push)
+      # "Show cancelado" (espera 10 min) ou comissão na fila: agenda nova rodada em ~10 min (o cron do GitHub atrasa horas)
+      - name: agendar próxima checagem
+        if: ${{ env.CQ == '1' }}
+        run: gh workflow run notify.yml --ref main -f atraso=620 || true
+        env:
+          GH_TOKEN: ${{ github.token }}

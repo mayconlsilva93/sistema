@@ -16,9 +16,9 @@ async function list(app){try{const r=await fetch(URL+"?app="+app);const l=await 
 const A=await list("tarefas"),OK=await list("tarok");
 if(!A||!OK){console.log("tarefas: Apps Script indisponível");process.exit(0)}
 /* união dos snapshots (igual ao Hub e ao t.js): um save do Hub com estado velho não some com tarefas */
-function mg(A){A=A.filter(x=>x&&x.ts).sort((a,b)=>a.ts-b.ts);var c=A[A.length-1]||{ts:0,cfg:{},T:[]},M={},O=[];A.forEach(s=>(s.T||[]).forEach(t=>{var p=M[t.id];if(!p)O.push(t.id);else if((t.ed||0)<(p.ed||0))return;else if((t.ed||0)===(p.ed||0)){t=Object.assign({},t);var u=(p.xf||[]).concat(t.xf||[]);t.xf=u.filter((f,i)=>u.indexOf(f)===i);if(!t.x&&p.x)t.x=p.x}if(t.xf)t.xf=t.xf.filter(f=>(t.to||[]).indexOf(f)>=0);M[t.id]=t}));return{ts:c.ts,cfg:c.cfg||{},T:O.map(id=>M[id])}}
+/* encerrada vence aberta: xf (encerrada por artista) é a união de TODOS os snapshots, mesmo de versões mais antigas (ed); x (encerrada inteira) vale se veio de versão igual/mais nova ou se todos os artistas estão encerrados */function mg(A){A=A.filter(x=>x&&x.ts).sort((a,b)=>a.ts-b.ts);var c=A[A.length-1]||{ts:0,cfg:{},T:[]},M={},O=[],XF={},XX={};A.forEach(s=>(s.T||[]).forEach(t=>{(t.xf||[]).forEach(f=>{(XF[t.id]=XF[t.id]||{})[f]=1});if(t.x&&(!XX[t.id]||(t.ed||0)>=XX[t.id].ed))XX[t.id]={x:t.x,ed:t.ed||0};var p=M[t.id];if(!p)O.push(t.id);else if((t.ed||0)<(p.ed||0))return;M[t.id]=Object.assign({},t)}));O.forEach(id=>{var t=M[id],to=t.to||[],xf=Object.keys(XF[id]||{}).filter(f=>to.indexOf(f)>=0),q=XX[id];if(xf.length||t.xf)t.xf=xf;if(!t.x&&q&&(q.ed>=(t.ed||0)||(to.length&&to.every(f=>xf.indexOf(f)>=0))))t.x=q.x});return{ts:c.ts,cfg:c.cfg||{},T:O.map(id=>M[id])}}
 const cur=mg(A);
-const SF="tools/tarst.json";let ST={};try{ST=JSON.parse(fs.readFileSync(SF))}catch(e){}ST.s=ST.s||{};ST.ok=ST.ok||[];
+const SF="tools/tarst.json";let ST={};try{ST=JSON.parse(fs.readFileSync(SF))}catch(e){}ST.s=ST.s||{};ST.ok=ST.ok||[];ST.cmx=ST.cmx||[];
 const TN={eq:"Envio de equipe",vc:"Vídeo de chamada",ot:"Tarefa",cm:"Custos do mês"},MS=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const p2=n=>String(n).padStart(2,"0"),fdt=t=>{const d=new Date(t);return p2(d.getDate())+"/"+p2(d.getMonth()+1)+(d.getHours()===23&&d.getMinutes()===59?"":" "+p2(d.getHours())+":"+p2(d.getMinutes()))};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
@@ -36,6 +36,7 @@ for(const t of cur.T||[]){if(t.x)continue;for(const f of t.to||[])if(APPS.includ
 if(cur.cfg&&cur.cfg.custos){const n=new Date(),m=(n.getFullYear()-B)*12+n.getMonth()+1;
   for(const f of APPS){try{const D=JSON.parse(fs.readFileSync(path.join(f,"d.json"))),S=dec(keyOf(f),D.iv,D.ct).S||[];
     for(const mi of [m-1,m]){const c=cmT(S,mi);if(!c||now<c.cr||now>c.due+3*24*H)continue;
+      if(ST.cmx.includes("cm-"+mi+"|"+f))continue;/* já encerrada: não volta mesmo que a lista mude depois */
       J.push({f,t:{id:"cm-"+mi,k:"cm",ev:"",tx:"Shows de "+c.mn+" finalizados! Você deve informar os custos até "+fdt(c.due)+" dentro do aplicativo ou em seu grupo financeiro.\nShows: "+c.L.map(s=>String(s[0]).padStart(2,"0")+"/"+String((s[19]-1)%12+1).padStart(2,"0")+" "+(s[1]&&s[2]&&s[1]!==s[2]?s[1]+" ("+s[2]+")":(s[1]||s[2]||""))).join("; "),due:c.due,rem:{h:9,f:2},cr:c.cr}})}}catch(e){}}}
 const out={}; // f -> [msg]
 for(const {t,f} of J){if(done(t.id,f))continue;const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{},r=t.rem||{},ph=!("h" in r)||r.h===undefined?9:r.h,fh=!("f" in r)||r.f===undefined?2:r.f/* null = campo em branco no Hub = esse lembrete não é enviado */,hr=new Date().getHours();let why=null;
@@ -49,9 +50,10 @@ for(const {t,f} of J){if(done(t.id,f))continue;const sk=t.id+"|"+f,s=ST.s[sk]=ST
   if(why==="nova"){s.n=now;delete s.u}else s.h=now;s.d=dk(now)}
 /* "Já enviei" → aviso no Hub */
 const hubOk=[];for(const x of OK){const k=x.id+"|"+x.f;if(ST.ok.includes(k))continue;ST.ok.push(k);const t=(cur.T||[]).find(y=>y.id===x.id)||(String(x.id).startsWith("cm-")?{k:"cm",ev:""}:null);if(t&&APPS.includes(x.f))hubOk.push({f:x.f,m:{t:lb(t)+" ✓",b:"Enviado",tag:"tar-"+x.id}})}
-ST.ok=ST.ok.slice(-500);
+{const ks=new Set(OK.map(x=>x.id+"|"+x.f));ST.ok=ST.ok.filter(k=>ks.has(k))}/* sem corte por tamanho: um "Já enviei" antigo que saísse da lista voltaria a ser avisado no Hub */
 /* limpa estado de tarefas que não existem mais */
-for(const k of Object.keys(ST.s)){const id=k.split("|")[0];if(!J.some(j=>j.t.id===id))delete ST.s[k]}
+for(const k of Object.keys(ST.s)){const id=k.split("|")[0];if(!J.some(j=>j.t.id===id+"" && j.f===k.slice(id.length+1))){if(id.startsWith("cm-")&&cur.cfg&&cur.cfg.custos&&ST.s[k].n&&!ST.cmx.includes(k))ST.cmx.push(k);/* Custos do mês avisada e que saiu (custos lançados/prazo): encerrada para sempre */delete ST.s[k]}}
+ST.cmx=ST.cmx.slice(-300);
 const n=Object.values(out).reduce((a,l)=>a+l.length,0);
 console.log("tarefas: "+J.length+" pendência(s) ativas, "+n+" push, "+hubOk.length+" concluída(s) nova(s)");
 if(DRY){console.log(JSON.stringify(out,null,1),JSON.stringify(hubOk));process.exit(0)}

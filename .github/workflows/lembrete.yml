@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # rodada que ficou na fila: usa o lem.json mais novo (janelas sem sobreposição = sem lembrete repetido)
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install --prefix tools --no-audit --no-fund
