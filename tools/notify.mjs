@@ -1,5 +1,5 @@
 // DROM · notificações push (GitHub Action). Uso: DROM_PIN=x node tools/notify.mjs maneira
-import fs from "fs";import path from "path";import crypto from "crypto";import webpush from "web-push";import {createRequire} from "module";import {pull,hubSend,hubSubs} from "./subpull.mjs";
+import fs from "fs";import path from "path";import crypto from "crypto";import webpush from "web-push";import {createRequire} from "module";import {pull,hubSend,hubSubs,markDead,gone} from "./subpull.mjs";
 if(!process.env.DROM_PIN){console.error("Falta o segredo DROM_PIN (Settings → Secrets and variables → Actions).");process.exit(1)}
 const require=createRequire(import.meta.url),app=process.argv[2],P=f=>path.join(app,f);
 const {dromDiff,dromStart}=require(path.resolve(app,"diff.js"));
@@ -45,7 +45,7 @@ if(first||!msgs.length||(!subs.length&&!hs.length)||!vp)process.exit(0);
 webpush.setVapidDetails("https://instagram.com/dromentretenimento",vp.publicKey,vp.privateKey);
 let alive=[];
 for(const s of subs){let ok=true;
-  for(const m of msgs.slice(0,10)){try{await webpush.sendNotification(s,JSON.stringify(m),{TTL:86400})}catch(e){if(e.statusCode===404||e.statusCode===410){ok=false;break}console.log("erro",e.statusCode||e.message)}}
+  for(const m of msgs.slice(0,10)){try{await webpush.sendNotification(s,JSON.stringify(m),{TTL:86400})}catch(e){if(e.statusCode===404||e.statusCode===410){ok=false;markDead(s.endpoint);break}console.log("erro",e.statusCode||e.message)}}
   if(ok)alive.push(s)}
 if(alive.length!==subs.length)put("subs.json",alive);
 for(const m of msgs.slice(0,10))await hubSend(webpush,app,key,m);

@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: lembrete
   cancel-in-progress: false
@@ -29,3 +30,17 @@ jobs:
       - run: for a in */d.json dev/*/d.json; do NODE_PATH=tools/node_modules node tools/lembrete.mjs "${a%/d.json}" & done; wait
         env:
           DROM_PIN: ${{ secrets.DROM_PIN }}
+      - name: gravar inscrições expiradas
+        if: always()
+        run: |
+          git config user.name "drom-bot"; git config user.email "drom-bot@users.noreply.github.com"
+          [ -f tools/dead.json ] && git add tools/dead.json; git diff --cached --quiet || (git commit -qm "inscrições expiradas" && (git push -q || (git pull -q --rebase && git push -q))) || true
+      # o cron do GitHub chega a ficar ~20 h sem rodar: cada rodada agenda a próxima (o cron fica de reserva)
+      - name: próxima rodada (encadeada)
+        if: always()
+        run: |
+          E=$(node -e 'const fs=require("fs");let m=0;for(const f of process.argv.slice(1)){try{m=Math.max(m,JSON.parse(fs.readFileSync(f)).e||0)}catch(e){}}console.log(m)' */lem.json dev/*/lem.json)
+          W=$(( (E - $(date +%3N)) / 1000 - 1800 )); echo "espera ${W}s"; if [ "$W" -gt 0 ]; then sleep "$W"; fi
+          gh workflow run lembrete.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

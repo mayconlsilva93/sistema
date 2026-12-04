@@ -4,7 +4,7 @@
 // de hora em hora nas rem.f (2) horas finais e depois de vencer (8h–22h, até 24 h após o prazo).
 // Custos do mês: só se cfg.custos (chave no Hub, desligada por padrão).
 // Uso: DROM_PIN=x node tools/tarefas.mjs   (DRY=1 só mostra)
-import fs from "fs";import path from "path";import crypto from "crypto";import webpush from "web-push";import {createRequire} from "module";import {pull,hubSend,hubSubs} from "./subpull.mjs";
+import fs from "fs";import path from "path";import crypto from "crypto";import webpush from "web-push";import {createRequire} from "module";import {pull,hubSend,hubSubs,markDead,gone} from "./subpull.mjs";
 if(!process.env.DROM_PIN){console.error("Falta DROM_PIN");process.exit(1)}
 const URL=process.env.TARURL||fs.readFileSync("tools/suburl.txt","utf8").trim(),H=36e5,now=Date.now(),B=2023,DRY=!!process.env.DRY;
 const APPS=fs.readdirSync(".").concat(fs.existsSync("dev")?fs.readdirSync("dev").map(f=>"dev/"+f):[]).filter(f=>fs.existsSync(path.join(f,"d.json"))&&fs.existsSync(path.join(f,"vp.json"))); /* inclui o app de teste dev/artistateste */
@@ -62,7 +62,7 @@ if(n||hubOk.length){
     const get=x=>fs.existsSync(P(x))?(y=>dec(k,y.iv,y.ct))(JSON.parse(fs.readFileSync(P(x)))):null;
     const vp=get("vp.json");if(!vp)continue;webpush.setVapidDetails("https://instagram.com/dromentretenimento",vp.publicKey,vp.privateKey);
     const subs=get("subs.json")||[];await pull(f,k,subs);
-    for(const m of out[f]||[]){for(const sb of subs){try{await webpush.sendNotification(sb,JSON.stringify(m),{TTL:12*3600,urgency:"high"})}catch(e){console.log("erro",e.statusCode||e.message)}}
+    for(const m of out[f]||[]){for(const sb of subs){try{await webpush.sendNotification(sb,JSON.stringify(m),{TTL:12*3600,urgency:"high"})}catch(e){if(gone(e))markDead(sb.endpoint);else console.log("erro",e.statusCode||e.message)}}
       await hubSend(webpush,f,k,{t:m.t,b:m.b,tag:m.tag},{TTL:12*3600})}
     for(const x of hubOk.filter(x=>x.f===f))await hubSend(webpush,f,k,x.m,{TTL:12*3600})}}
 fs.writeFileSync(SF,JSON.stringify(ST));

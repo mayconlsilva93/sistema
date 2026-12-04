@@ -40,7 +40,7 @@ jobs:
         run: |
           npm install --prefix tools --no-audit --no-fund
           for a in */d.json; do NODE_PATH=tools/node_modules node tools/notify.mjs "${a%/d.json}" || true; done
-          for f in */st.json */subs.json; do [ -f "$f" ] && git add "$f"; done
+          for f in */st.json */subs.json tools/dead.json; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet || (git commit -qm "estado das notificações" && (git push -q || (git pull -q --rebase && git push -q)))
         env:
           DROM_PIN: ${{ secrets.DROM_PIN }}

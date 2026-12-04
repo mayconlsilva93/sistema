@@ -5,8 +5,11 @@ var B=2023,S=window.DROMDATA.S||[],ls={g:k=>{try{return JSON.parse(localStorage.
 var log=ls.g("log")||[],prev=ls.g("snap"),now=Date.now();
 /* ordem do sino: mais recente no topo, pela hora de recebimento (ts); estável para empates */
 function srt(L){return L.map((x,i)=>[x,i]).sort((a,b)=>((+b[0].ts||0)-(+a[0].ts||0))||a[1]-b[1]).map(y=>y[0])}
-if(prev)dromDiff(prev,S,B).forEach(x=>log.unshift({t:x.t,b:x.b,ts:now,r:0}));
-ls.s("snap",S);
+/* "Show cancelado" com a mesma espera do push (notify.mjs): show que some só avisa se continuar sumido 10 min (planilha sendo editada/reordenada) */
+var gn=ls.g("gone")||{},nk={};S.forEach(s=>nk[s[14]]=1);
+if(prev){dromDiff(prev,S,B).forEach(x=>{if(x.k!=="rem")log.unshift({t:x.t,b:x.b,ts:now,r:0})});prev.forEach(o=>{if(!nk[o[14]]&&!gn[o[14]])gn[o[14]]={s:o,ts:now}})}
+Object.keys(gn).forEach(k=>{if(nk[k]){delete gn[k];return}if(now-gn[k].ts>=6e5){dromDiff([gn[k].s],[],B).forEach(x=>log.unshift({t:x.t,b:x.b,ts:now,r:0}));delete gn[k]}});
+ls.s("gone",gn);var SN=S.concat(Object.keys(gn).map(k=>gn[k].s));ls.s("snap",SN);
 /* lembrete: show começando nas próximas 24 h (uma vez por show) */
 var rm=ls.g("rem")||{};/* "Em breve" removido (13/11) */
 ls.s("rem",rm);log=srt(log.filter(x=>x.t!=="Em breve")).slice(0,50);ls.s("log",log);
@@ -60,7 +63,7 @@ var KB=0,KT=0;async function keep(force){if(KB)return;KB=1;try{if(!pushOk()||Not
 keep();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-KT>36e5)keep()});
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.drom==="subchg"){ls.s("subt",0);keep(1)}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)badge()});
-window.DROMNADD=function(L){var t=Date.now();(L||[]).forEach(x=>log.unshift({t:x.t,b:x.b,ts:t,r:0}));log=srt(log).slice(0,50);ls.s("log",log);ls.s("snap",S);badge();if(!pn.hidden)draw()};
+window.DROMNADD=function(L){var t=Date.now();(L||[]).forEach(x=>log.unshift({t:x.t,b:x.b,ts:t,r:0}));log=srt(log).slice(0,50);ls.s("log",log);ls.s("snap",SN);badge();if(!pn.hidden)draw()};
 function DROMPQ(add){if(!("caches" in self)||!("serviceWorker" in navigator))return;navigator.serviceWorker.ready.then(r=>{var k="q"+r.scope;return caches.open("drom-push").then(c=>c.match(k).then(x=>x?x.json():[]).then(L=>{if(!L.length)return;c.delete(k);add(L)}))}).catch(()=>{})}
 function DROMKQ(key,url,add){if(!key)return Promise.resolve();var b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));return fetch(url+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>j?crypto.subtle.decrypt({name:"AES-GCM",iv:b(j.iv)},key,b(j.ct)):null).then(x=>{if(!x)return;var o=JSON.parse(new TextDecoder().decode(x));if(o.keep&&o.keep.length)add(o.keep)}).catch(()=>{})}
 var pq=()=>DROMKQ(window.DROMKEY,"st.json",K=>{var seen=ls.g("kid")||[],n=0;K.forEach(x=>{if(seen.indexOf(x.id)<0){seen.push(x.id);log.unshift({t:x.t,b:x.b,ts:x.ts,r:0});n=1}});if(!n)return;ls.s("kid",seen.slice(-60));log=srt(log).slice(0,50);ls.s("log",log);badge();if(!pn.hidden)draw()});setTimeout(pq,2500);document.addEventListener("visibilitychange",()=>{if(!document.hidden)pq()});if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.drom==="push")setTimeout(pq,800)});

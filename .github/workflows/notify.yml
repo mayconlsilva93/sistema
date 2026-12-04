@@ -33,11 +33,13 @@ jobs:
           DROM_PIN: ${{ secrets.DROM_PIN }}
       - run: |
           git config user.name "drom-bot"; git config user.email "drom-bot@users.noreply.github.com"
-          for f in */st.json */subs.json dev/*/st.json dev/*/subs.json tools/tarst.json; do [ -f "$f" ] && git add "$f"; done
+          for f in */st.json */subs.json dev/*/st.json dev/*/subs.json tools/tarst.json tools/dead.json; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet || (git commit -m "estado das notificações" && git pull --rebase && git push)
-      # "Show cancelado" (espera 10 min) ou comissão na fila: agenda nova rodada em ~10 min (o cron do GitHub atrasa horas)
-      - name: agendar próxima checagem
-        if: ${{ env.CQ == '1' }}
-        run: gh workflow run notify.yml --ref main -f atraso=620 || true
+      # o cron do GitHub chega a ficar ~20 h sem rodar: cada rodada agenda a próxima (o cron fica de reserva)
+      - name: próxima rodada (encadeada)
+        if: always()
+        run: |
+          sleep 600   # próxima checagem em ~12 min (tarefas, Custos do mês, comissão, show cancelado)
+          gh workflow run notify.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
