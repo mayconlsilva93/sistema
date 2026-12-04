@@ -38,7 +38,9 @@ const REP={"ANGRA BAR & RESTAURANTE":"ANGRA BAR","IBIZA UFSC":"IBIZA FLORIPA","F
  "CERVEJADA BULLS MEDICINA JOAÇABA - VELVET MUSIC BAR":"CERVEJADA BULLS MEDICINA - VELVET MUSIC BAR","PRÉ EVENTO DIREITO UFPR - EUPHORIA (POOL PARTY) - ECO HOTEL OCEANOMARE":"PRÉ EVENTO DIREITO UFPR"};
 const up=x=>x.toUpperCase().replace(/'/g,"’");
 function fix(e){e=(REP[e]||e).replace("VEGAS BAR UNIVERSITÁRIO","VEGAS BAR");e=e.replace(/\s+-\s+RUA .*$/,"").replace(/\s*\(2º ANDAR\)/,"");if(e.startsWith("CORPORATIVO"))e="EVENTO CORPORATIVO";return e}
-const rows=ALL.filter(s=>SLUG[s[1]]&&((s[14]===I0&&s[0]>=D0)||s[14]===I1)).filter(s=>!/OMITIR NA AGENDA/i.test(s[2])).sort((a,b)=>a[14]-b[14]||a[0]-b[0]||tk(a)-tk(b));
+// mês seguinte só aparece se a agenda DROM dele já tiver ao menos 15 shows
+const NPROX=ALL.filter(s=>SLUG[s[1]]&&s[14]===I1&&!/OMITIR NA AGENDA/i.test(s[2])).length;
+const rows=ALL.filter(s=>SLUG[s[1]]&&((s[14]===I0&&s[0]>=D0)||(s[14]===I1&&NPROX>=15))).filter(s=>!/OMITIR NA AGENDA/i.test(s[2])).sort((a,b)=>a[14]-b[14]||a[0]-b[0]||tk(a)-tk(b));
 const days=[];
 orderT(rows).forEach(s=>{const k=s[14]*100+s[0];let Dd=days.find(x=>x.k===k);if(!Dd)days.push(Dd={k,s,g:[]});
  const q=parts(s),gr=/grêmio do hu/i.test(s[17]||s[2]),pv=PRIV[s[16]]||(/\bprivate\b|particular/i.test(s[21]||"")?"Evento particular":null);let ev;
@@ -50,7 +52,7 @@ orderT(rows).forEach(s=>{const k=s[14]*100+s[0];let Dd=days.find(x=>x.k===k);if(
 const iso=s=>{const y=yr(s),m=(s[14]-1)%12+1;return`${y}-${String(m).padStart(2,"0")}-${String(s[0]).padStart(2,"0")}`};
 const out=days.map(Dd=>{const y=yr(Dd.s);Dd.g.forEach(x=>x.a.sort((p,q)=>(REV[y+'|'+q]||0)-(REV[y+'|'+p]||0)));
  const g=Dd.g.filter(x=>!x.gr&&!x.pv).concat(Dd.g.filter(x=>x.gr&&!x.pv),Dd.g.filter(x=>x.pv));
- return{d:iso(Dd.s),shows:g.map(x=>({a:x.a.map(i=>SLUG[i]),ev:casa(x),ci:x.ci.toUpperCase(),priv:x.pv,soc:x.soc||undefined}))}});
+ return{d:iso(Dd.s),shows:g.map(x=>({a:x.a.map(i=>SLUG[i]),ev:casa(x),ci:x.ci.toUpperCase(),priv:x.pv,soc:x.soc||undefined,uni:x.uni||undefined}))}});
 const fs=require('fs'),path=require('path');
 const CO=JSON.parse(fs.readFileSync(path.join(__dirname,'coords.json')));
 const geo=c=>{if(!c)return null;let [n,u]=c.split('/');u=u||'SC';return CO[nz(n).trim()+'/'+u]||null};
@@ -59,7 +61,15 @@ const agenda={gerado:today.toISOString().slice(0,10),dias:out.map(d=>({d:d.d,sho
 function cap(ci){const [n,u]=ci.split('/');return n.toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase())+'/'+(u||'SC')}
 // próximas edições das labels
 const lab=ALL.filter(r=>(r[14]>I0||(r[14]===I0&&r[0]>=D0))&&/desordem|boiler/i.test((r[2]||'')+' '+(r[21]||''))).sort((a,b)=>a[14]-b[14]||a[0]-b[0]);
-const prox={};lab.forEach(r=>{const k=/boiler/i.test((r[2]||'')+(r[21]||''))?'boiler':'desordem';if(prox[k])return;const q=parts(r);prox[k]={d:iso(r),ev:clean(r[21]||q.ev||''),local:q.loc||(r[17]||''),ci:q.ci}});
+const kLab=r=>/boiler/i.test((r[2]||'')+(r[21]||''))?'boiler':'desordem';
+const prox={};lab.forEach(r=>{const k=kLab(r);if(prox[k])return;const q=parts(r);
+ const mesmo=lab.filter(x=>kLab(x)===k&&x[14]===r[14]&&x[0]===r[0]);const y=yr(r);
+ const ini=mesmo.map(x=>x[4]).filter(Boolean).sort((a,b)=>tk([0,0,0,0,a])-tk([0,0,0,0,b]))[0]||'';
+ const lineup=[...new Set(mesmo.map(x=>x[1]))].sort((a,b)=>(REV[y+'|'+b]||0)-(REV[y+'|'+a]||0)).map(i=>AR[i]);
+ prox[k]={d:iso(r),ev:clean(r[21]||q.ev||''),local:q.loc||(r[17]||''),ci:q.ci,hora:(/^\d\d:\d\d/.exec(ini)||[''])[0],lineup}});
+// números das labels: edições já realizadas (datas distintas) e cidades
+const labels={};for(const k of ['desordem','boiler']){const L=ALL.filter(r=>(r[14]<I0||(r[14]===I0&&r[0]<D0))&&/desordem|boiler/i.test((r[2]||'')+' '+(r[21]||''))&&kLab(r)===k);
+ labels[k]={edicoes:new Set(L.map(r=>r[14]*100+r[0])).size,cidades:[...new Set(L.map(r=>(r[3]||'').split('/')[0]).filter(c=>c&&c!=='Cidade não informada'))]}}
 // números: só shows realizados (até ontem)
 const done=ALL.filter(r=>r[14]<I0||(r[14]===I0&&r[0]<D0));
 const cit=[...new Set(done.map(r=>r[3]).filter(c=>c&&c!=="Cidade não informada"))].sort();
@@ -70,7 +80,7 @@ const per={};done.forEach(r=>{const s=SLUG[r[1]];if(s){(per[s]??=new Set()).add(
 const ini=I0-12;const y12=done.filter(r=>r[14]>ini||(r[14]===ini&&r[0]>=D0));
 const cat={pub:0,uni:0,soc:0};y12.forEach(r=>{const t=r[16];if(t==='U')cat.uni++;else if('PFCAW'.includes(t))cat.soc++;else cat.pub++});
 const tot=y12.length;
-const stats={gerado:agenda.gerado,shows:done.length,cidades:cit.length,estados:uf.size,pontos:pts,semCoord:cit.filter(c=>!geo(c.includes('/')?c:c+'/SC')),artistas:per,pizza:{pub:+(cat.pub/tot*100).toFixed(1),uni:+(cat.uni/tot*100).toFixed(1),soc:+(cat.soc/tot*100).toFixed(1),n:tot},prox};
+const stats={labels,gerado:agenda.gerado,shows:done.length,cidades:cit.length,estados:uf.size,pontos:pts,semCoord:cit.filter(c=>!geo(c.includes('/')?c:c+'/SC')),artistas:per,pizza:{pub:+(cat.pub/tot*100).toFixed(1),uni:+(cat.uni/tot*100).toFixed(1),soc:+(cat.soc/tot*100).toFixed(1),n:tot},prox};
 fs.mkdirSync(OUT,{recursive:true});
 fs.writeFileSync(path.join(OUT,'agenda.json'),JSON.stringify(agenda));
 fs.writeFileSync(path.join(OUT,'stats.json'),JSON.stringify(stats));
