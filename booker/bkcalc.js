@@ -46,10 +46,31 @@ function hrs(s){var m=/^(\d+):(\d+)/.exec(s||"");return m?+m[1]+ +m[2]/60:null}
 function shell(){var c=$("calcp");if($("cxb"))return;var on=true;try{on=localStorage.getItem("bkdev_calc")!=="0"}catch(e){}
  c.innerHTML='<div class="dvch"><h2 style="margin:0">Calculadora de cachê</h2><button id="cxt" type="button">'+(on?"Ocultar":"Mostrar")+'</button></div><div id="cxb"'+(on?"":" hidden")+'><p class="mu" id="cxm" style="font-size:12px">Carregando a calculadora do estudo…</p></div>';
  $("cxt").onclick=function(){var h=!$("cxb").hidden;$("cxb").hidden=h;this.textContent=h?"Mostrar":"Ocultar";try{localStorage.setItem("bkdev_calc",h?"0":"1")}catch(e){}}}
-window.BKCALC={open:function(r,a){if(!r)return;shell();var dp=String(r.dprop||""),yr=/^\d{4}-/.test(dp)?dp.slice(0,4):String(new Date().getFullYear()),
+
+/* ---- tabela unificada (calc.js + tables/params.json, planilha "TABELA CACHÊS SISTEMA") ---- */
+var UP=null;function uload(){if(!UP)UP=new Promise(function(ok,er){if(window.DROMCALC)return ok();var s=document.createElement("script");s.src="../calc.js?v=1";s.onload=ok;s.onerror=er;document.body.appendChild(s)}).then(function(){return DROMCALC.load(window.DROMBKK,"../")});return UP}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function brl(v){return"R$ "+Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function uni(r,a){shell();var box=$("cxu");if(!box){box=document.createElement("div");box.id="cxu";box.className="cxu";$("cxb").insertBefore(box,$("cxb").firstChild)}
+ box.innerHTML='<p class="mu" style="font-size:12px">Carregando a tabela unificada…</p>';
+ uload().then(function(P){var t=DROMCALC.tipo(r.cat),k=DROMCALC.km(P,r.cid),d=hrs(r.dur)||1;
+  box.innerHTML='<div class="cxh"><b>Tabela unificada</b><span class="mu" id="cxup"></span></div><div class="cxg">'
+   +'<label>Tipo<select id="cx_t">'+[["balada","Balada"],["uni","Universitária grande"],["unip","Universitária pequena"],["particular","Particular"],["formatura","Formatura"],["casamento","Casamento"]].map(function(o){return'<option value="'+o[0]+'"'+(o[0]===t?" selected":"")+">"+o[1]+"</option>"}).join("")+'</select></label>'
+   +'<label>km (ida)<input id="cx_k" type="number" min="0" step="1" value="'+(k==null?"":k)+'"></label>'
+   +'<label>Duração (h)<input id="cx_d" type="number" min="0.5" step="0.5" value="'+d+'"></label>'
+   +(a==="Cadu Vieira"?'<label>Espera no evento (h)<input id="cx_e" type="number" min="0" step="0.5" value="0"></label>':"")
+   +'</div><div id="cx_out"></div>';
+  $("cxup").textContent=P.up?" · planilha de "+P.up:"";
+  function go(){var o={a:a,t:$("cx_t").value,km:+$("cx_k").value||0,d:+$("cx_d").value||1,esp:$("cx_e")?+$("cx_e").value||0:0,dt:r.dt||r.dprop||"",loc:r.loc||""},x=DROMCALC.calc(P,o),out=$("cx_out");
+   if(x.v==null){out.innerHTML='<p class="mu">'+esc(x.nt.join(" · "))+' (use a calculadora do estudo abaixo)</p>';return}
+   out.innerHTML='<div class="cxv">'+brl(x.v)+'</div><p class="mu" style="font-size:12px;margin:2px 0 8px">'+esc(x.nt.join(" · "))+(x.ano===2027?" · 2026 seria "+brl(x.v26):"")+(k==null&&!$("cx_k").value?" · cidade sem km na tabela: informe o km":"")+'</p><button type="button" class="cxi" id="cx_ins">Inserir '+brl(x.v)+' na proposta</button>';
+   $("cx_ins").onclick=function(){if(window.BKINS)BKINS(x.v)}}/* insere exatamente o valor mostrado */
+  ["cx_t","cx_k","cx_d","cx_e"].forEach(function(i){var e=$(i);if(e)e.oninput=e.onchange=go});go()})
+ .catch(function(e){box.innerHTML='<p class="mu" style="font-size:12px">Tabela unificada indisponível ('+esc(e&&e.message||e)+').</p>'})}
+window.BKCALC={open:function(r,a){if(!r)return;shell();var dp=/^\d{4}-/.test(String(r.dt||""))?String(r.dt):String(r.dprop||""),yr=/^\d{4}-/.test(dp)?dp.slice(0,4):String(new Date().getFullYear()),
   pr=parseInt(r.prod,10),hp=nrm(r.hosp),eq=nrm(r.eq);
-  var x={k:MAP[a]||"cenoura",y:yr>="2027"?"2027":"2026",yh:"ano pela data da proposta ("+(/^\d{4}-/.test(dp)?dp.slice(8,10)+"/"+dp.slice(5,7)+"/"+dp.slice(0,4):"hoje")+")"+(MAP[a]?"":" · perfil de referência: Cenoura"),
+  var x={k:MAP[a]||"cenoura",y:yr>="2027"?"2027":"2026",yh:"ano pela data do show ("+(/^\d{4}-/.test(dp)?dp.slice(8,10)+"/"+dp.slice(5,7)+"/"+dp.slice(0,4):"hoje")+")"+(MAP[a]?"":" · perfil de referência: Cenoura"),
    loc:r.loc||"",cid:r.cid||"",t:tipo(r.cat),d:hrs(r.dur),dt:/^\d{4}-\d\d-\d\d$/.test(r.dt||"")?r.dt:"",ppl:isNaN(pr)?null:pr,
    hs:hp==="contratante"||hp==="artista"?true:hp==="nao"?false:null,hp:hp==="artista"?"a":"c",eq:eq==="levar"?true:/cdj|xdj|controladora/.test(eq)?false:null};
-  LAST=x;frame().then(function(f){var m=$("cxm");if(m)m.remove();if(LAST===x)f.contentWindow.BKSET(x)}).catch(function(e){var m=$("cxm");if(m)m.textContent="Não consegui abrir a calculadora do estudo ("+(e&&e.message||e)+")."})}};
+  LAST=x;uni(r,a);frame().then(function(f){var m=$("cxm");if(m)m.remove();if(LAST===x)f.contentWindow.BKSET(x)}).catch(function(e){var m=$("cxm");if(m)m.textContent="Não consegui abrir a calculadora do estudo ("+(e&&e.message||e)+")."})}};
 })();

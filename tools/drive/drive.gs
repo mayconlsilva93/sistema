@@ -8,6 +8,7 @@ var CADS={
  '1Uy_FTxYsXYIXWKChkJR2gK5LcodeOqbmBfqegBwyATU':'Maneira','1jHL-RMG7X0cw34VwBt851ghvRaIoLBSZtv6PwCdEask':'Amaro',
  '1nUbvXrtmzbRb5Ud-DlyfWW6atBGaJfzUaRtBG5a23Oo':'Josu','1s109Zq58asQUZ_dr8rzZNen1Og-ER7AeaP6EzPXdUPU':'Cadu Vieira',
  '1BOOFB3GzJh3KdF8-OL9LQklnR94WjSSOpRtcMf-BvIg':'Brinquinho','1WaHGhR66OIgVLS762ghUWC3XuEShRbRMUpEGCek1zF8':'Liquinho'};
+var TAB='1r7BH3Fl7WrN29WJEDxK3qlKeN0cmZEvAuIaYxWztl1M';   /* planilha "TABELA CACHÊS SISTEMA" (parâmetros da calculadora; ?tab=1) */
 var DEV='1_FIaPSZjz7rr1QwDvC7jL6qCXu09Wh1ZsgTTdearxGs';   /* planilha FALSA do Artista Teste (só para o app dev e o Booker dev; não entra no scan dos cadastros) */
 function out(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}
 function nm(it){return it.hasNext()?it.next():null}
@@ -21,6 +22,8 @@ function doGet(e){
       r.pdfs.push({id:f.getId(),name:f.getName(),p:a?a.getName():'',g:b?b.getName():'',gg:c?c.getName():''})}
     Object.keys(CADS).forEach(function(id){try{if(DriveApp.getFileById(id).getLastUpdated()>since)r.cads.push({id:id,a:CADS[id]})}catch(x){}});
     return out(r)}
+  if(p.tab){var ss=SpreadsheetApp.openById(TAB),r={tabs:{},mod:DriveApp.getFileById(TAB).getLastUpdated().getTime()};
+    ss.getSheets().forEach(function(sh){r.tabs[sh.getName()]=sh.getDataRange().getValues()});return out(r)}
   if(p.dev){
     var d=UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/'+DEV+'/export?format=xlsx',{headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()}}).getBlob().getBytes();
     return out({b64:Utilities.base64Encode(d)})}
@@ -30,4 +33,5 @@ function doGet(e){
     return out({b64:Utilities.base64Encode(b)})}
   return out({ok:1})}
 /* rode uma vez pelo editor (▶ teste) para autorizar o acesso ao Drive */
+function testeTabela(){Logger.log(doGet({parameter:{key:PropertiesService.getScriptProperties().getProperty('KEY'),tab:1}}).getContent().slice(0,500))}
 function teste(){Logger.log(doGet({parameter:{key:PropertiesService.getScriptProperties().getProperty('KEY'),scan:1,since:String(Date.now()-7*864e5)}}).getContent())}

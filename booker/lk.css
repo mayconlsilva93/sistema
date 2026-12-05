@@ -25,3 +25,7 @@
 .tabs button.on{background:#FF5B1F!important;border-color:#FF5B1F!important;color:#0a0a0a!important}
 
 #app .tabs{display:none!important}
+.cxu{border:2px solid #FF5B1F;border-radius:14px;padding:12px;margin:0 0 12px}.cxh{display:flex;gap:6px;align-items:baseline;margin:0 0 8px}
+.cxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cxg label{display:flex;flex-direction:column;font-size:12px;gap:3px}
+.cxg input,.cxg select{height:36px;border:1px solid #e4e4e0;border-radius:10px;padding:0 8px;font:inherit}
+.cxv{font:800 26px/1.2 inherit;color:#FF5B1F;margin:10px 0 0}.cxi{height:40px;border-radius:20px;border:0;background:#FF5B1F;color:#0a0a0a;font:700 14px/1 inherit;cursor:pointer;padding:0 18px;width:100%}
