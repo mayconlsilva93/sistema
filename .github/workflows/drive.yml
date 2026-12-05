@@ -31,7 +31,7 @@ jobs:
           DRIVE_KEY: ${{ secrets.DRIVE_KEY }}
       - run: |
           git config user.name "drom-bot"; git config user.email "drom-bot@users.noreply.github.com"
-          git add tools/drive/since.txt tools/sync/inbox tables/params.json 2>/dev/null || true
+          for f in tools/drive/since.txt tools/sync/inbox tables/params.json; do [ -e "$f" ] && git add "$f"; done; true
           if git diff --cached --quiet; then exit 0; fi
           git commit -qm "contratos/cadastros (Drive)" && (git push -q || (git pull -q --rebase && git push -q))
           [ -f tools/sync/inbox/upd.json ] && gh workflow run sheet.yml -f dry=0 || true
