@@ -73,12 +73,12 @@ const done=ALL.filter(r=>r[14]<I0||(r[14]===I0&&r[0]<D0));
 const cit=[...new Set(done.map(r=>r[3]).filter(c=>c&&c!=="Cidade não informada"))].sort();
 const uf=new Set(cit.map(c=>c.includes("/")?c.split("/")[1]:"SC"));
 const pts=cit.map(c=>{const g=geo(c.includes('/')?c:c+'/SC');return g?{n:c.includes('/')?c.replace('/',' · '):c+' · SC',g}:null}).filter(Boolean);
-const per={};done.forEach(r=>{const s=SLUG[r[1]];if(s){(per[s]??=new Set()).add(r[3])}});for(const k in per)per[k]=per[k].size;
+const per={};done.forEach(r=>{const s=SLUG[r[1]];if(s){(per[s]??=new Set()).add(r[3])}});const topc={};done.forEach(r=>{const s=SLUG[r[1]];const c=(r[3]||'').trim();if(s&&c&&c!=='Cidade não informada'){const m=(topc[s]??={});m[c]=(m[c]||0)+1}});for(const k in topc)topc[k]=Object.entries(topc[k]).sort((a,b)=>b[1]-a[1]).slice(0,12);for(const k in per)per[k]=per[k].size;
 // pizza: últimos 12 meses
 const ini=I0-12;const y12=done.filter(r=>r[14]>ini||(r[14]===ini&&r[0]>=D0));
 const cat={pub:0,uni:0,soc:0};y12.forEach(r=>{const t=r[16];if(t==='U')cat.uni++;else if('PFCAW'.includes(t))cat.soc++;else cat.pub++});
 const tot=y12.length;
-const stats={labels,gerado:agenda.gerado,shows:done.length,cidades:cit.length,estados:uf.size,pontos:pts,semCoord:cit.filter(c=>!geo(c.includes('/')?c:c+'/SC')),artistas:per,pizza:{pub:+(cat.pub/tot*100).toFixed(1),uni:+(cat.uni/tot*100).toFixed(1),soc:+(cat.soc/tot*100).toFixed(1),n:tot},prox};
+const stats={labels,gerado:agenda.gerado,shows:done.length,cidades:cit.length,estados:uf.size,pontos:pts,semCoord:cit.filter(c=>!geo(c.includes('/')?c:c+'/SC')),artistas:per,topc,pizza:{pub:+(cat.pub/tot*100).toFixed(1),uni:+(cat.uni/tot*100).toFixed(1),soc:+(cat.soc/tot*100).toFixed(1),n:tot},prox};
 fs.mkdirSync(OUT,{recursive:true});
 fs.writeFileSync(path.join(OUT,'agenda.json'),JSON.stringify(agenda));
 fs.writeFileSync(path.join(OUT,'stats.json'),JSON.stringify(stats));
