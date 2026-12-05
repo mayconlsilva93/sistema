@@ -53,15 +53,15 @@ var CARDS=[
  ["hrs","Horários","hrs",[["s","Evento"],"f_hi","f_hf",["x",sets]]],
  ["ct","Contratante","ct",["f_cont","f_tel",["x",ctList],["x",ctData]]],
  ["rp","Rider e produção","rp",["f_eq","o_rt","f_hosp","o_desp","f_prod","f_rid","o_rh","o_rhtxt","f_obs","o_fx"]],
- ["vp","Venda e pagamento","vp",["f_cach","f_com","f_vend","o_pag","o_dias","f_dsin","f_pg_forma","f_ctr","f_nf","o_payee"]],
+ ["vp","Venda e pagamento","vp",["f_cach","f_com","f_vend","f_dprop","f_dapr","f_dsin","f_pg_forma","o_pag","o_dias","f_ctr","f_nf","o_payee"]],
  ["doc","Documento","doc",["o_vform",["x",docNote]]]];
 var RL={f_hi:"Início",f_hf:"Fim",f_tel:"Telefone / WhatsApp",f_prod:"Equipe (pessoas)",o_pag:"Condição de pagamento",o_p1pct:"% da 1ª parcela",o_dias:"Prazo da 1ª parcela (dias)",
  o_rt:"Rider técnico (documento)",o_desp:"Deslocamento e hospedagem (documento)",o_rh:"Rider no documento",o_fx:"Rider de efeitos (WhatsApp)",o_vform:"Validade da proposta (dias)"};
 var HINT={f_pg_forma:"resumo do pagamento para a agenda, ex.: 50% até 10/01, 50% pós show; dia do evento; pago"};
-var WIDE={f_ev:"w2",f_loc:"",f_end_local:"w2",f_cont:"w2",f_tel:"",f_rid:"w2",f_obs:"wf",o_rhtxt:"wf",f_pg_forma:"w2"};
+var WIDE={f_ev:"w2",f_loc:"",f_end_local:"w2",f_cont:"w2",f_tel:"",f_rid:"w2",f_obs:"wf",o_rhtxt:"wf",f_pg_forma:"w2",o_payee:"wf"};
 /* sem card: continuam na página (ocultos) para nada deixar de funcionar */
-/* fora da tela (continuam gravados e preenchidos sozinhos): data da proposta = dia da criação; data de aprovação = ao virar Show confirmado */
-var HIDE=["f_dprop","f_dapr","f_n","f__num","f_dow","f_desp","f_liq","f__comr","f_rec","f_recpor","f_drec"];
+/* data da proposta e de aprovação ficam visíveis e editáveis; vazias, preenchem sozinhas (criação / Show confirmado) */
+var HIDE=["f_n","f__num","f_dow","f_desp","f_liq","f__comr","f_rec","f_recpor","f_drec"];
 var HOLD="uxhold";
 function hold(){var h=$(HOLD);if(!h){h=document.createElement("div");h.id=HOLD;h.hidden=true;document.querySelector("#t-d .dvmain").appendChild(h)}return h}
 function lab(id){var e=$(id);return e?(e.closest("label")||e):null}

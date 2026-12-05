@@ -1,7 +1,7 @@
 /* DROM · calculadora de cachê unificada (função pura). Parâmetros: tables/params.json (planilha "TABELA CACHÊS SISTEMA").
    Uso: DROMCALC.calc(P,{a:"Cenoura",t:"particular",km:0,d:2,esp:0,dt:"2027-03-10",loc:"Downtown"}) -> {v,ano,modo,v26,v27,nt}
    Regras: ano pela DATA DO SHOW; 2027 nunca abaixo de 2026; duração e distância nunca baixam o cachê;
-   avião padrão a partir de aviao_km; Cadu Vieira por hora em eventos sociais. Sem efeito de faixa de comissão. */
+   avião padrão a partir de aviao_km (dali em diante a distância não soma: valor do limiar ou tabela aérea); Cadu Vieira por hora em eventos sociais. Sem efeito de faixa de comissão. */
 (function(root){
 "use strict";
 var SOC={particular:1,formatura:1,casamento:1};
@@ -39,7 +39,10 @@ function gf26(P,a,t,d,loc){
 function chao(P,a,km){var gk=P.r.gf_km,pts=[[gk,g(P,"b1",a)]];
  P.t26_cidades.forEach(function(c){if(c.v[a]!=null)pts.push([c.km,c.v[a]])});pts.sort(function(x,y){return x[0]-y[0]});
  var xs=[],ys=[],m=0,pk=0,ms=P.r.km_min_rs||1;pts.forEach(function(p){m=Math.max(m+(xs.length?ms*(p[0]-pk):0),p[1]);pk=p[0];if(xs.length&&p[0]===xs[xs.length-1])ys[ys.length-1]=m;else{xs.push(p[0]);ys.push(m)}});
- var ae=(P.t26_aereo||{})[a];var v=interp(xs,ys,km);return ae!=null&&km>1100?Math.max(v,ae):v}
+ /* de avião (km >= aviao_km; passagem do contratante por padrão) a distância deixa de somar: vale o valor no limiar do avião
+    ou a tabela aérea, se maior. Antes extrapolava o km rodoviário (Brasília ~1670 km) e somava o custo de ir de carro a um voo. */
+ var ae=(P.t26_aereo||{})[a],A=P.r.aviao_km||600;if(km>=A){var w=interp(xs,ys,A);return ae!=null?Math.max(w,ae):w}
+ return interp(xs,ys,km)}
 function raw26(P,a,t,km,d,loc){var base=gf26(P,a,t,d,loc);if(km<=P.r.gf_km)return base;
  var gr=chao(P,a,km)*mult(P,"mult_fora",d),v=gr;
  if(SOC[t]){var pr=Math.max(0,gf26(P,a,t,d,"")-gf26(P,a,"balada",d,""));v=gr+Math.min(pr,P.r.social_premio_fora_max*gr)}
@@ -57,7 +60,7 @@ function raw27(P,a,t,km,d,loc){var R=P.r,T=P.t27,i=function(k){return T[k]&&T[k]
  if(km>R.gf_km&&i("fora")!=null)s=Math.max(s,i("fora")*mult(P,"mult_fora",d));
  return Math.max(v||0,s)}
 /* ---- garantia de monotonia: máximo sobre a grade (km' <= km, d' <= d) ---- */
-function grade(P,a,km,d){var ks=[0,P.r.gf_km];P.t26_cidades.forEach(function(c){if(c.km<=km)ks.push(c.km)});ks.push(km);
+function grade(P,a,km,d){var ks=[0,P.r.gf_km],A=P.r.aviao_km||600;P.t26_cidades.forEach(function(c){if(c.km<=km&&(km<A||c.km<A))ks.push(c.km)});if(km>=A)ks.push(A);ks.push(km);/* de avião, cidades rodoviárias além do limiar não servem de piso */
  var ds=[];for(var x=1;x<d;x+=.5)ds.push(x);ds.push(d);return{ks:ks.filter(function(k){return k<=km}),ds:ds}}
 function rnd(P,v){var r=P.r.arredondar||50;return Math.ceil(v/r-1e-9)*r}
 function calc(P,o){var a=o.a,t=SOC[o.t]||o.t==="uni"||o.t==="unip"||o.t==="balada"?o.t:tipo(o.t),km=Math.max(0,+o.km||0),d=Math.max(.5,+o.d||1),esp=Math.max(0,+o.esp||0),R=P.r,nt=[];
