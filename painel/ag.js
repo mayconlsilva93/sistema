@@ -5,7 +5,7 @@
 (function(root){
 var nz=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")};
 // títulos fixos combinados (busca por início do evento, sem acento/caixa)
-var FIX=[[/unisul - f\d+/,"Formatura Unisul - Arena Opus"],[/medicina unifebe/,"Formatura Med Unifebe - The Forest"],[/iee - instituto estadual/,"Formatura IEE - MC Centro de Eventos"],[/terceirao colegio militar/,"Formatura Colégio Militar - Celebrate Park"],
+var FIX=[[/santos anjos/,"Formatura Colégio dos Santos Anjos - JSG"],[/unisul - f\d+/,"Formatura Unisul - Arena Opus"],[/medicina unifebe/,"Formatura Med Unifebe - The Forest"],[/iee - instituto estadual/,"Formatura IEE - MC Centro de Eventos"],[/terceirao colegio militar/,"Formatura Colégio Militar - Celebrate Park"],
  [/colegio coc e az/,"Formatura COC e AZ - Arena Opus"],[/colegio elite palhoca/,"Formatura Colégio Elite - Firenze Centro de Eventos"],
  [/lidia leal gomes/,"Formatura EEB Lídia Leal Gomes - Nova Itália Park Hotel"],[/laercio caldeira/,"Formatura EEB Laércio Caldeira de Andrada - Arena Opus"],
  [/^reveillon joaquina/,"Réveillon Joaquina 2027 - Atôa na Jôa"],[/^reveillon prefeitura de palhoca/,"Réveillon Prefeitura de Palhoça"],[/^recaida/,"Recaída UFSC"],[/^festa de fim do ciclo basico medicina upb/,"Fim do Ciclo Básico Med UPB"],
