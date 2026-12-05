@@ -4,7 +4,7 @@
 var URL="https://script.google.com/macros/s/AKfycbzk5iksIZVvdK27taLTcpQbdPebxGjP7ilwNxiQDYwUuTSaMz80Hifmgr-5aazWhI0R/exec";
 var K=window.DROMKEY;if(!K||!window.crypto||!crypto.subtle)return;
 var F=(location.pathname.match(/([^\/]+)\/(?:index\.html)?$/)||[])[1]||"",B=2023,H=36e5;
-var TN={eq:"Envio de equipe",vc:"Vídeo de chamada",ot:"Tarefa",cm:"Custos do mês"},W=["dom","seg","ter","qua","qui","sex","sáb"],MS=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+var TN={eq:"Envio de equipe",vc:"Vídeo de chamada",ot:"Tarefa",cm:"Custos do mês",rn:"Reunião"},W=["dom","seg","ter","qua","qui","sex","sáb"],MS=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 var b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b6=u=>btoa(String.fromCharCode.apply(null,u)),p2=n=>String(n).padStart(2,"0");
 var esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 var ls={g:k=>{try{return JSON.parse(localStorage.getItem("tar_"+F+"_"+k))}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem("tar_"+F+"_"+k,JSON.stringify(v))}catch(e){}}};
@@ -25,9 +25,12 @@ document.head.appendChild(st);
 var day=t=>{var d=new Date(t);return d.getFullYear()*1e4+d.getMonth()*100+d.getDate()},today=()=>day(Date.now());
 function pz(t,full){var d=new Date(t),h=d.getHours()===23&&d.getMinutes()===59?"":" às "+p2(d.getHours())+":"+p2(d.getMinutes()),dm=p2(d.getDate())+"/"+p2(d.getMonth()+1);
  if(day(t)===today())return"hoje, "+dm+h;return dm+(full?" ("+W[d.getDay()]+")":"")+h}
-var red=x=>day(x.due)<=today();
+var red=x=>x.k!=="rn"&&day(x.due)<=today();
+/* Reunião (rn): due = início, dur = minutos (padrão 90), ln = link online ou loc = local presencial. Sem "Já enviei"; some quando termina. */
+var rnEnd=x=>x.due+(x.dur||90)*6e4,hm=t=>{var d=new Date(t);return p2(d.getHours())+":"+p2(d.getMinutes())};
+function rnW(x){var d=new Date(x.due);return W[d.getDay()].replace(/^./,c=>c.toUpperCase())+" "+p2(d.getDate())+"/"+p2(d.getMonth()+1)+" · "+hm(x.due)+"–"+hm(rnEnd(x))+" · "+(x.ln?"Online":x.loc?"Presencial: "+x.loc:"Presencial")}
 var T=[],DONE={};
-var tn=x=>x.k==="ot"&&x.ti?x.ti:TN[x.k]||"Tarefa",lb=x=>x.k==="cm"?TN.cm:tn(x)+(x.ev?" ("+x.ev+")":"");
+var tn=x=>x.k==="ot"&&x.ti?x.ti:TN[x.k]||"Tarefa",lb=x=>x.k==="rn"?(/reuni/i.test(x.ti||"")?x.ti:"Reunião"+(x.ti?": "+x.ti:"")):x.k==="cm"?TN.cm:tn(x)+(x.ev?" ("+x.ev+")":"");
 /* Custos do mês: criada 2 dias após o último show do mês na agenda ou no dia 1º do mês seguinte (o que vier primeiro); prazo: 5º dia útil do mês seguinte (seg–sex, sem feriados nacionais) */
 function eas(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h-22*l)/451),x=h+l-7*m+114;return new Date(y,Math.floor(x/31)-1,x%31+1)}
 function bd5(y,mo){var D=new Date(y,mo,1);y=D.getFullYear();mo=D.getMonth();var gf=eas(y);gf.setDate(gf.getDate()-2);
@@ -44,15 +47,17 @@ function custos(cfg){if(!cfg||!cfg.custos)return[];var n=new Date(),now=n.getTim
 var sk=x=>x.id+(x.ed?"@"+x.ed:"");
 async function load(){var cur=mg(await list("tarefas"));
  var ok=await list("tarok");ok.forEach(x=>{if(x&&(x.f===F||String(x.f).endsWith("/"+F)))DONE[x.id]=x.ts});(ls.g("done")||[]).forEach(id=>DONE[id]=DONE[id]||1);
- T=(cur.T||[]).filter(x=>{if(x.x)return false;x._f=(x.to||[]).find(g=>(g===F||g.endsWith("/"+F))&&!(x.xf||[]).includes(g));return !!x._f}).concat(custos(cur.cfg)).filter(x=>!DONE[x.id]).sort((a,b)=>a.due-b.due);
+ T=(cur.T||[]).filter(x=>{if(x.x)return false;if(x.k==="rn"&&Date.now()>=rnEnd(x))return false;x._f=(x.to||[]).find(g=>(g===F||g.endsWith("/"+F))&&!(x.xf||[]).includes(g));return !!x._f}).concat(custos(cur.cfg)).filter(x=>!DONE[x.id]).sort((a,b)=>a.due-b.due);
  bar();bell();auto()}
-function bell(){if(!window.DROMNADD)return;var sn=ls.g("bell")||[],L=T.filter(x=>sn.indexOf(sk(x))<0);if(!L.length)return;L.forEach(x=>sn.push(sk(x)));ls.s("bell",sn.slice(-100));DROMNADD(L.map(x=>({t:lb(x),b:"Prazo: "+pz(x.due)})))}
+function bell(){if(!window.DROMNADD)return;var sn=ls.g("bell")||[],L=T.filter(x=>sn.indexOf(sk(x))<0);if(!L.length)return;L.forEach(x=>sn.push(sk(x)));ls.s("bell",sn.slice(-100));DROMNADD(L.map(x=>({t:lb(x),b:x.k==="rn"?rnW(x):"Prazo: "+pz(x.due)})))}
 function auto(){if(document.querySelector(".tpo"))return;var seen=ls.g("seen")||{},now=Date.now();
- var x=T.find(x=>{var s=seen[sk(x)];if(!s)return true;var rp=x.rem&&"p" in x.rem?x.rem.p:3;if(rp===null)return false;/* em branco no Hub = sem popups repetidos */var p=(rp||3)*H;return red(x)&&now-s>=p});if(x)pop(x)}
+ var x=T.find(x=>{if(x.k==="rn")return false;var s=seen[sk(x)];if(!s)return true;var rp=x.rem&&"p" in x.rem?x.rem.p:3;if(rp===null)return false;/* em branco no Hub = sem popups repetidos */var p=(rp||3)*H;return red(x)&&now-s>=p});if(x)pop(x)}
 function bar(){var o=document.querySelector(".tbr");if(o)o.remove();var x=T[0];if(!x||sessionStorage.getItem("tbrx"+F)===sk(x))return;
- var b=document.createElement("div");b.className="tbr"+(red(x)?" rd":"");b.innerHTML="<i>!</i><span>"+esc(lb(x))+". Prazo: <b>"+esc(pz(x.due))+"</b></span><button type=button aria-label=Fechar>✕</button>";
+ var b=document.createElement("div");b.className="tbr"+(red(x)?" rd":"");b.innerHTML="<i>!</i><span>"+esc(lb(x))+(x.k==="rn"?". <b>"+esc(Date.now()>=x.due?"Acontecendo agora":(day(x.due)===today()?"Hoje":rnW(x).split(" · ")[0])+" às "+hm(x.due))+"</b>":". Prazo: <b>"+esc(pz(x.due))+"</b>")+"</span><button type=button aria-label=Fechar>✕</button>";
  b.onclick=e=>{if(e.target.tagName==="BUTTON"){sessionStorage.setItem("tbrx"+F,sk(x));b.remove();return}pop(x)};document.body.appendChild(b)}
-function pop(x){var seen=ls.g("seen")||{};seen[sk(x)]=Date.now();ls.s("seen",seen);var cm=x.k==="cm",m=document.createElement("div");m.className="tpo"+(red(x)?" rd":"");
+function rpop(x){var m=document.createElement("div");m.className="tpo";m.innerHTML='<div role="dialog" aria-modal="true"><div class="th">Reunião</div><div class="tb"><h3>'+esc(x.ti||"Reunião")+'</h3><span class="tz">'+esc(rnW(x))+"</span>"+(x.tx?"<p>"+esc(x.tx)+"</p>":"")+(x.ln?'<p style="word-break:break-all">'+esc(x.ln.replace(/^https?:\/\//,""))+"</p>":"")+'<div class="tbt"><button class="t0" type="button">Fechar</button>'+(x.ln?'<button class="t1" type="button">Entrar na reunião</button>':"")+"</div></div></div>";
+ document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector(".t0").onclick=()=>m.remove();var j=m.querySelector(".t1");if(j)j.onclick=()=>{m.remove();window.open(/^https?:/.test(x.ln)?x.ln:"https://"+x.ln,"_blank","noopener")}}
+function pop(x){if(x.k==="rn")return rpop(x);var seen=ls.g("seen")||{};seen[sk(x)]=Date.now();ls.s("seen",seen);var cm=x.k==="cm",m=document.createElement("div");m.className="tpo"+(red(x)?" rd":"");
  var lst=cm&&x.L?'<div class="tl">Shows para informar custos: <b>'+x.L.length+"</b><ul>"+x.L.slice(0,12).map(s=>"<li>"+esc(W[new Date(B,s[19]-1,s[0]).getDay()].replace(/^./,c=>c.toUpperCase())+" "+p2(s[0])+"/"+p2((s[19]-1)%12+1)+" · "+(s[1]&&s[2]&&s[1]!==s[2]?s[1]+" ("+s[2]+")":(s[1]||s[2]||"")))+"</li>").join("")+"</ul>"+"</div>":"";
  m.innerHTML='<div role="dialog" aria-modal="true"><div class="th">'+esc(tn(x))+'</div><div class="tb">'+(x.ev?"<h3>"+esc(x.ev)+"</h3>":"")+'<span class="tz">Prazo: '+esc(pz(x.due,1))+"</span><p>"+esc(x.tx||"")+"</p>"+lst+
   '<div class="tbt"><button class="t0" type="button">'+(cm?"Depois":"Lembrar depois")+'</button><button class="t1" type="button">'+(cm?"Informar custos agora":"Já enviei")+"</button></div></div></div>";
@@ -65,4 +70,5 @@ function conf(x,pm){var c=document.createElement("div");c.className="tpo cf";c.i
    await fetch(URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({app:"tarok",iv:b6(iv),ct:b6(ct)})})}catch(e){}}}
 window.DROMTAR={reload:load,list:()=>T,open:pop};
 load();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)auto()},10*60e3);
+setInterval(()=>{var n=T.length;T=T.filter(x=>x.k!=="rn"||Date.now()<rnEnd(x));if(T.length!==n||(T[0]&&T[0].k==="rn"))bar()},60e3);/* reunião some quando termina; faixa "Acontecendo agora" */
 })();

@@ -2,11 +2,12 @@
 // Tarefas criadas no Hub ficam no Apps Script (app "tarefas"); "Já enviei" em "tarok". Estado dos envios: tools/tarst.json.
 // Lembretes (padrão, editável por tarefa no Hub): push quando a tarefa é criada; push às rem.h (9h) no dia do prazo e nos dias de atraso (até 3);
 // de hora em hora nas rem.f (2) horas finais e depois de vencer (8h–22h, até 24 h após o prazo).
+// Reunião (k "rn"): sem push ao criar; push só 1 h antes, 30 min antes e no início (cada um uma vez: ST.s[..].m); some quando termina (due + dur min).
 // Custos do mês: só se cfg.custos (chave no Hub, desligada por padrão).
 // Uso: DROM_PIN=x node tools/tarefas.mjs   (DRY=1 só mostra)
 import fs from "fs";import path from "path";import crypto from "crypto";import webpush from "web-push";import {createRequire} from "module";import {pull,hubSend,hubSubs,markDead,gone} from "./subpull.mjs";
 if(!process.env.DROM_PIN){console.error("Falta DROM_PIN");process.exit(1)}
-const URL=process.env.TARURL||fs.readFileSync("tools/suburl.txt","utf8").trim(),H=36e5,now=Date.now(),B=2023,DRY=!!process.env.DRY;
+const URL=process.env.TARURL||fs.readFileSync("tools/suburl.txt","utf8").trim(),H=36e5,now=+process.env.NOW||Date.now()/* NOW: só para teste */,B=2023,DRY=!!process.env.DRY;
 const APPS=fs.readdirSync(".").concat(fs.existsSync("dev")?fs.readdirSync("dev").map(f=>"dev/"+f):[]).filter(f=>fs.existsSync(path.join(f,"d.json"))&&fs.existsSync(path.join(f,"vp.json"))); /* inclui o app de teste dev/artistateste */
 if(!APPS.length)process.exit(0);
 const KEYS={};const keyOf=a=>{const s=JSON.parse(fs.readFileSync(path.join(a,"d.json"))).salt;return KEYS[s]||(KEYS[s]=crypto.pbkdf2Sync(process.env.DROM_PIN,Buffer.from(s,"base64"),200000,32,"sha256"))};
@@ -18,7 +19,7 @@ if(!A||!OK){console.log("tarefas: Apps Script indisponível");process.exit(0)}
 /* união dos snapshots (igual ao Hub e ao t.js): um save do Hub com estado velho não some com tarefas */
 /* encerrada vence aberta: xf (encerrada por artista) é a união de TODOS os snapshots, mesmo de versões mais antigas (ed); x (encerrada inteira) vale se veio de versão igual/mais nova ou se todos os artistas estão encerrados */function mg(A){A=A.filter(x=>x&&x.ts).sort((a,b)=>a.ts-b.ts);var c=A[A.length-1]||{ts:0,cfg:{},T:[]},M={},O=[],XF={},XX={};A.forEach(s=>(s.T||[]).forEach(t=>{(t.xf||[]).forEach(f=>{(XF[t.id]=XF[t.id]||{})[f]=1});if(t.x&&(!XX[t.id]||(t.ed||0)>=XX[t.id].ed))XX[t.id]={x:t.x,ed:t.ed||0};var p=M[t.id];if(!p)O.push(t.id);else if((t.ed||0)<(p.ed||0))return;M[t.id]=Object.assign({},t)}));O.forEach(id=>{var t=M[id],to=t.to||[],xf=Object.keys(XF[id]||{}).filter(f=>to.indexOf(f)>=0),q=XX[id];if(xf.length||t.xf)t.xf=xf;if(!t.x&&q&&(q.ed>=(t.ed||0)||(to.length&&to.every(f=>xf.indexOf(f)>=0))))t.x=q.x});return{ts:c.ts,cfg:c.cfg||{},T:O.map(id=>M[id])}}
 const cur=mg(A);
-const SF="tools/tarst.json";let ST={};try{ST=JSON.parse(fs.readFileSync(SF))}catch(e){}ST.s=ST.s||{};ST.ok=ST.ok||[];ST.cmx=ST.cmx||[];
+const SF=process.env.TARST||"tools/tarst.json";/* TARST: arquivo de estado alternativo (teste) */let ST={};try{ST=JSON.parse(fs.readFileSync(SF))}catch(e){}ST.s=ST.s||{};ST.ok=ST.ok||[];ST.cmx=ST.cmx||[];
 const TN={eq:"Envio de equipe",vc:"Vídeo de chamada",ot:"Tarefa",cm:"Custos do mês"},MS=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const p2=n=>String(n).padStart(2,"0"),fdt=t=>{const d=new Date(t);return p2(d.getDate())+"/"+p2(d.getMonth()+1)+(d.getHours()===23&&d.getMinutes()===59?"":" "+p2(d.getHours())+":"+p2(d.getMinutes()))};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
@@ -32,14 +33,21 @@ const lb=t=>t.k==="cm"?TN.cm:(t.k==="ot"&&t.ti?t.ti:TN[t.k]||"Pendência")+(t.ev
 const done=(id,f)=>OK.some(x=>x.id===id&&x.f===f);
 /* tarefas por artista */
 const J=[];
-for(const t of cur.T||[]){if(t.x)continue;for(const f of t.to||[])if(APPS.includes(f)&&!(t.xf||[]).includes(f))J.push({t,f})}/* xf: encerrada só para esses artistas */
+for(const t of cur.T||[]){if(t.x)continue;if(t.k==="rn"&&now>=t.due+(t.dur||90)*6e4)continue;/* reunião encerrada */for(const f of t.to||[])if(APPS.includes(f)&&!(t.xf||[]).includes(f))J.push({t,f})}/* xf: encerrada só para esses artistas */
 if(cur.cfg&&cur.cfg.custos){const n=new Date(),m=(n.getFullYear()-B)*12+n.getMonth()+1;
   for(const f of APPS){try{const D=JSON.parse(fs.readFileSync(path.join(f,"d.json"))),S=dec(keyOf(f),D.iv,D.ct).S||[];
     for(const mi of [m-1,m]){const c=cmT(S,mi);if(!c||now<c.cr||now>c.due+3*24*H)continue;
       if(ST.cmx.includes("cm-"+mi+"|"+f))continue;/* já encerrada: não volta mesmo que a lista mude depois */
       J.push({f,t:{id:"cm-"+mi,k:"cm",ev:"",tx:"Shows de "+c.mn+" finalizados! Você deve informar os custos até "+fdt(c.due)+" dentro do aplicativo ou em seu grupo financeiro.\nShows: "+c.L.map(s=>String(s[0]).padStart(2,"0")+"/"+String((s[19]-1)%12+1).padStart(2,"0")+" "+(s[1]&&s[2]&&s[1]!==s[2]?s[1]+" ("+s[2]+")":(s[1]||s[2]||""))).join("; "),due:c.due,rem:{h:9,f:2},cr:c.cr}})}}catch(e){}}}
 const out={}; // f -> [msg]
-for(const {t,f} of J){if(done(t.id,f))continue;const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{},r=t.rem||{},ph=!("h" in r)||r.h===undefined?9:r.h,fh=!("f" in r)||r.f===undefined?2:r.f/* null = campo em branco no Hub = esse lembrete não é enviado */,hr=new Date().getHours();let why=null;
+const RS=[[60,"Reunião em 1 hora"],[30,"Reunião em 30 minutos"],[0,"Reunião começando agora"]],W3=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const rnW=t=>{const d=new Date(t.due),e=new Date(t.due+(t.dur||90)*6e4),hm=x=>p2(x.getHours())+":"+p2(x.getMinutes());return W3[d.getDay()]+" "+p2(d.getDate())+"/"+p2(d.getMonth()+1)+" · "+hm(d)+"–"+hm(e)};
+for(const {t,f} of J){if(t.k==="rn"){const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{};if(s.t!==t.due){s.t=t.due;s.m=-1}/* horário mudou (edição): lembretes recomeçam */
+   let i=-1;RS.forEach((r,j)=>{if(now>=t.due-r[0]*6e4)i=j});if(i<0||i<=(s.m??-1))continue;s.m=i;/* só o estágio mais recente; os anteriores perdidos não saem atrasados */
+   if(i===2&&now>t.due+20*6e4)continue;/* início já passou há muito: não avisa */
+   const b=(t.ti||"Reunião")+"\n"+rnW(t)+"\n"+(t.ln?t.ln.replace(/^https?:\/\//,""):"Presencial: "+(t.loc||""));
+   (out[f]=out[f]||[]).push({t:RS[i][1],b:b.length>230?b.slice(0,227)+"…":b,tag:"rn-"+t.id,keep:1,f});continue}
+  if(done(t.id,f))continue;const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{},r=t.rem||{},ph=!("h" in r)||r.h===undefined?9:r.h,fh=!("f" in r)||r.f===undefined?2:r.f/* null = campo em branco no Hub = esse lembrete não é enviado */,hr=new Date().getHours();let why=null;
   if((t.ed||0)!==(s.e||0)){s.e=t.ed||0;if(s.n){s.n=0;s.u=1;delete s.h;delete s.d}}/* editada no Hub: push com a versão nova e lembretes recalculados */
   if(!s.n){if(now>=(t.cr||0))why="nova"}
   else if(fh!==null&&now>=t.due-fh*H&&now<=t.due+24*H&&hr>=8&&hr<=22&&now-(s.h||0)>=55*60e3&&now-(s.n||0)>=55*60e3)why="hora";
@@ -56,7 +64,7 @@ for(const k of Object.keys(ST.s)){const id=k.split("|")[0];if(!J.some(j=>j.t.id=
 ST.cmx=ST.cmx.slice(-300);
 const n=Object.values(out).reduce((a,l)=>a+l.length,0);
 console.log("tarefas: "+J.length+" pendência(s) ativas, "+n+" push, "+hubOk.length+" concluída(s) nova(s)");
-if(DRY){console.log(JSON.stringify(out,null,1),JSON.stringify(hubOk));process.exit(0)}
+if(DRY){console.log(JSON.stringify(out,null,1),JSON.stringify(hubOk));if(process.env.TARST)fs.writeFileSync(SF,JSON.stringify(ST));process.exit(0)}
 if(n||hubOk.length){
   for(const f of new Set(Object.keys(out).concat(hubOk.map(x=>x.f)))){const k=keyOf(f),P=x=>path.join(f,x);
     const get=x=>fs.existsSync(P(x))?(y=>dec(k,y.iv,y.ct))(JSON.parse(fs.readFileSync(P(x)))):null;
