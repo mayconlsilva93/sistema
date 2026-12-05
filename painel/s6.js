@@ -9,10 +9,10 @@ function tk(s){var m=/^(\d\d):(\d\d)/.exec(s[4]);return m?(+m[1]<6?+m[1]+24:+m[1
 function priv(x){var n=String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(/baile de formatura/.test(n))return"";if(/jantar.*formatura/.test(n))return"Jantar de Formatura";if(/casamento|bodas/.test(n))return"Casamento";if(/aniversario|\b15 anos\b/.test(n))return/\b15 anos\b/.test(n)?"Aniversário 15 Anos":"Aniversário";if(/\bformatura\b/.test(n))return"Formatura";return""}
 function parts(s){var ev=s[21]||"",c=s[2]||"",loc=ev?(c!==ev?c.slice(0,c.length-ev.length-3):""):c;var pv=priv(c+" "+ev);if(pv){ev=pv;loc=""}if(!ev&&!loc)loc="Local não informado";var ci=s[3]||"";if(ci&&ci.indexOf("/")<0&&ci!=="Cidade não informada")ci+="/SC";return{ev:ev,loc:loc,ci:ci,d:p2(s[0])+"/"+p2((s[14]-1)%12+1)}}
 function nm(i){return AR[i]==="Cadu Vieira"?"Cadu Vieira DJ":"DJ "+AR[i]}
-function lineA(s){var q=parts(s),t=q.d+" ",h='<span class="ad">'+q.d+"</span> ",w=q.ev&&q.loc?[q.ev,q.loc]:null;
+function lineA(s){var q=parts(s),_A=AG.tit(s);q.ev=_A.t;q.loc="";q.ci=_A.ci;var t=q.d+" ",h='<span class="ad">'+q.d+"</span> ",w=q.ev&&q.loc?[q.ev,q.loc]:null;
  if(w){t+=q.ev+" ("+q.loc+")";h+="<b>"+esc(q.ev)+"</b> (<b>"+esc(q.loc)+"</b>)"}else{var x=q.ev||q.loc;t+=x;h+="<b>"+esc(x)+"</b>"}
  if(q.ci){t+=" - "+q.ci;h+=" - "+esc(q.ci)}return{t:t,h:h}}
-function lineT(s){var q=parts(s),n=nm(s[1]),t=q.d+" "+n,h='<span class="ad">'+q.d+"</span> <b>"+esc(n)+"</b>",m=[q.ev,q.loc].filter(Boolean).join(" - ");
+function lineT(s){var q=parts(s),_A=AG.tit(s);q.ev=_A.t;q.loc="";q.ci=_A.ci;var n=nm(s[1]),t=q.d+" "+n,h='<span class="ad">'+q.d+"</span> <b>"+esc(n)+"</b>",m=[q.ev,q.loc].filter(Boolean).join(" - ");
  if(m){t+=" - "+m;h+=" - "+esc(m)}if(q.ci){t+=" ("+q.ci+")";h+=" ("+esc(q.ci)+")"}return{t:t,h:h}}
 /* Datas da semana: hoje até a quarta da semana seguinte (semana de segunda a domingo) */
 var WS={},WDN=["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
@@ -60,7 +60,7 @@ function orderT(rows){var days={};rows.forEach(function(s){var k=s[14]*100+s[0];
   gs.forEach(function(x){out=out.concat(x.L)});return out},[])}
 window.renderG=function(){var rows=ALL.filter(function(s){var r=isR(s);return(AY===0||YF(s[14])===AY)&&(AM===0||(s[14]-1)%12+1===AM)&&(AS==="T"||(AS==="R")===r)});
  rows.sort(function(a,b){return a[14]-b[14]||a[0]-b[0]||tk(a)-tk(b)});
- var h='<div class="ag">'+box("Todos","Todos os artistas",orderT(rows),lineT,false);
+ var h='<div class="ag">'+box("Todos","Todos os artistas",orderT(rows.filter(AG.casting)),lineT,false);
  ARO().forEach(function(o){var i=+/value="(\d+)"/.exec(o)[1],r=rows.filter(function(s){return s[1]===i});h+=box(AR[i],AR[i],r,lineA,OLD.indexOf(AR[i])>-1,wkBox(i))});
  $("gout").innerHTML=h+"</div>"};
 function init(){$("gy").innerHTML=opt(0,"Todos")+[...new Set(MS.map(YF))].sort().map(function(y){return opt(y,y)}).join("");$("gy").value=AY;

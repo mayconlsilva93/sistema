@@ -1,7 +1,7 @@
 // Gera ../src/agenda.json e ../src/stats.json a partir do data.js do Painel Geral.
 // Regras = mesmas da agenda semanal (weeks.js + exceções do agenda.py). Janela: hoje -> último dia do mês seguinte.
 // Uso: node agenda.js [AAAA-MM-DD]
-const _a=process.argv.slice(2);global.window={};require(require('path').resolve(_a[0]||'./data.js'));const ALL=window.DROMDATA.ALL;
+const AG=require('../../painel/ag.js');const _a=process.argv.slice(2);global.window={};require(require('path').resolve(_a[0]||'./data.js'));const ALL=window.DROMDATA.ALL;
 const AR=["Ramonstro","Carloto","Sena","Cenoura","Maneira","Amaro","Josu","Cadu Vieira","Brinquinho","Liquinho"];
 const SLUG=["ramonstro","carloto","sena","cenoura","maneira","amaro","josu","cadu-vieira",null,null]; // só casting atual
 const PRIV={P:"Evento particular",W:"Casamento",A:"Aniversário"};
@@ -43,16 +43,13 @@ const NPROX=ALL.filter(s=>SLUG[s[1]]&&s[14]===I1&&!/OMITIR NA AGENDA/i.test(s[2]
 const rows=ALL.filter(s=>SLUG[s[1]]&&((s[14]===I0&&s[0]>=D0)||(s[14]===I1&&NPROX>=15))).filter(s=>!/OMITIR NA AGENDA/i.test(s[2])).sort((a,b)=>a[14]-b[14]||a[0]-b[0]||tk(a)-tk(b));
 const days=[];
 orderT(rows).forEach(s=>{const k=s[14]*100+s[0];let Dd=days.find(x=>x.k===k);if(!Dd)days.push(Dd={k,s,g:[]});
- const q=parts(s),gr=/grêmio do hu/i.test(s[17]||s[2]),pv=PRIV[s[16]]||(/\bprivate\b|particular/i.test(s[21]||"")?"Evento particular":null);let ev;
- if(/d.trip/i.test(s[21]||''))ev=up(clean(s[21]));else if(pv)ev=up(pv);else if(gr)ev=up(clean(q.ev||"Grêmio do HU"))+" UFSC";
- else ev=[clean(q.ev),q.loc].filter(x=>x&&x!=="Local não informado").map(up).join(" - ");
- ev=fix(ev);let ci=q.ci;if(/d.trip/i.test(s[21]||'')&&(!ci||ci==="Cidade não informada"))ci="Florianópolis/SC";
+ const A=AG.tit(s),gr=/grêmio do hu/i.test(s[17]||s[2]),pv=A.pv;let ev=up(A.t),ci=A.ci;
  let G=Dd.g.find(x=>x.key===ev+"|"+ci);if(!G)Dd.g.push(G={key:ev+"|"+ci,ev,ci,a:[],gr,pv:!!pv,soc:"PFCAW".includes(s[16]||""),uni:s[16]==="U",own:/drom/i.test(s[21]||"")||s[18]==="DROM"});
  if(!G.a.includes(s[1]))G.a.push(s[1])});
 const iso=s=>{const y=yr(s),m=(s[14]-1)%12+1;return`${y}-${String(m).padStart(2,"0")}-${String(s[0]).padStart(2,"0")}`};
 const out=days.map(Dd=>{const y=yr(Dd.s);Dd.g.forEach(x=>x.a.sort((p,q)=>(REV[y+'|'+q]||0)-(REV[y+'|'+p]||0)));
  const g=Dd.g.filter(x=>!x.gr&&!x.pv).concat(Dd.g.filter(x=>x.gr&&!x.pv),Dd.g.filter(x=>x.pv));
- return{d:iso(Dd.s),shows:g.map(x=>({a:x.a.map(i=>SLUG[i]),ev:casa(x),ci:x.ci.toUpperCase(),priv:x.pv,soc:x.soc||undefined,uni:x.uni||undefined}))}});
+ return{d:iso(Dd.s),shows:g.map(x=>({a:x.a.map(i=>SLUG[i]),ev:x.ev,ci:x.ci.toUpperCase(),priv:x.pv,soc:x.soc||undefined,uni:x.uni||undefined}))}});
 const fs=require('fs'),path=require('path');
 const CO=JSON.parse(fs.readFileSync(path.join(__dirname,'coords.json')));
 const geo=c=>{if(!c)return null;let [n,u]=c.split('/');u=u||'SC';return CO[nz(n).trim()+'/'+u]||null};
