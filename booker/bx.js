@@ -224,11 +224,11 @@ function hoje(){var d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+
 function nh(s){return String(s||"").trim().toUpperCase()}
 function cpaid(r){return nh(r.scom)==="PAGO"}
 function recv(r){var c=num(r.cach),st=nh(r.rec),t=0,m,re=/R\$\s*([\d.]*\d(?:,\d{1,2})?)/g,dr=String(r.drec||"");if(st==="PAGO")return c;while((m=re.exec(dr)))t+=parseFloat(m[1].replace(/\./g,"").replace(",","."))||0;var pc=/ENTRADA (\d+)%/.exec(st);if(pc&&!/R\$/.test(dr))t+=c*(+pc[1])/100;return Math.min(c||t,t)}
-function comV(r){var b=num(r.cach)-num(r.desp),c=num(r.com);return c>0&&c<1?b*c:c>=1?c:0}
+function comV(r){return comVal(r,num(r.cach)-num(r.desp))}/* % do líquido ou valor fixo em R$ */
 function finOK(){return !!cur&&WRT(cur.a)}
 function finHTML(){var r=cur_(),c=num(r.cach),rv=recv(r),pg=cpaid(r),w=finOK(),pc=num(r.com);
  var stc=nh(r.rec)==="PAGO"?"ok":rv>0?"pa":"pe";
- return'<div class="fin"><div class="fini"><div><small>Cachê recebido</small><b class="'+stc+'">'+(stc==="ok"?SV.ok+" Pago":rv>0?"R$ "+nm2(rv)+" de R$ "+nm2(c):"Pendente")+'</b></div><div><small>Custos</small><b>'+(num(r.desp)?"R$ "+nm2(r.desp):"—")+'</b></div><div><small>Comissão'+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":"")+'</small><b class="'+(pg?"ok":"pe")+'">'+(comV(r)?"R$ "+nm2(comV(r))+" · ":"")+(pg?SV.ok+" Paga":"Pendente")+'</b></div></div>'+
+ return'<div class="fin"><div class="fini"><div><small>Cachê recebido</small><b class="'+stc+'">'+(stc==="ok"?SV.ok+" Pago":rv>0?"R$ "+nm2(rv)+" de R$ "+nm2(c):"Pendente")+'</b></div><div><small>Custos</small><b>'+(num(r.desp)?"R$ "+nm2(r.desp):"—")+'</b></div><div><small>Comissão'+comLbl(r)+'</small><b class="'+(pg?"ok":"pe")+'">'+(comV(r)?"R$ "+nm2(comV(r))+" · ":"")+(pg?SV.ok+" Paga":"Pendente")+'</b></div></div>'+
   '<div class="finb"><button type="button" class="fb1" id="fcu"'+(w?"":" disabled")+'>Lançar custos</button><button type="button" class="fb2" id="fca"'+(w?"":" disabled")+'>Cachê recebido</button><button type="button" class="fb3'+(pg?" fdn":"")+'" id="fco"'+(w?"":" disabled")+'>'+(pg?SV.ok+" Comissão paga":"Comissão paga")+"</button></div>"+
   (w?(pg?'<p class="finh">Comissão paga: custos e cachê ficam bloqueados aqui (edite direto na planilha).</p>':""):'<p class="finh">Lançar custos, cachê e comissão: disponível quando a gravação for liberada para este artista.</p>')+"</div>"}
 function finBind(){if(!finOK())return;var r=cur_();$("fcu").onclick=function(){custos(cur_())};$("fca").onclick=function(){var x=cur_();if(nh(x.rec)==="PAGO"){okm("Cachê já recebido por completo (Pago).");return}cacheM(x)};$("fco").onclick=function(){comissao(cur_())}}
@@ -288,8 +288,8 @@ function dupMsg(r,val,d,c,rv){var st=nh(r.rec),eq=function(a,b){return Math.abs(
  if((tp==="s30"||tp==="s50")&&/^ENTRADA/.test(st))return"Sinal já registrado ("+r.rec+"). Para outra parcela use Outro.";
  return""}   /* Pago, recebimento igual e acima do cachê: confirmação em cacheM (extra=1 / repetido=1 / acima=1) */
 function comissao(r){var pg=cpaid(r),v=comV(r),pc=num(r.com);
- if(pg){var m0=emd('<p class="tt">Comissão paga</p><p class="sb">'+esc(sub(r))+'</p><div class="rs"><div><span>Comissão'+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":"")+'</span><b>'+(v?"R$ "+nm2(v):"—")+'</b></div><div style="color:#0a8a07"><span>STATUS COMISSÃO</span><b>'+SV.ok+' Pago</b></div></div><p class="sb">Para desfazer, edite direto na planilha.</p><div class="bt"><button class="ok">Fechar</button></div>',1);m0.querySelector(".ok").onclick=ecl;return}
- var m=emd('<p class="tt">Comissão paga</p><p class="sb">'+esc(sub(r))+'</p><div class="rs"><div><span>Cachê</span><b>R$ '+nm2(r.cach)+'</b></div><div><span>Custos</span><b>R$ '+nm2(r.desp)+'</b></div><div style="color:#0000FF"><span>Comissão'+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":"")+'</span><b>'+(v?"R$ "+nm2(v):"—")+'</b></div></div><p class="sb">Marca <b>STATUS COMISSÃO = "Pago"</b> na planilha. Depois disso custos e cachê ficam bloqueados aqui.</p><div class="bt"><button class="cn">Cancelar</button><button class="ok">Confirmar</button></div>');
+ if(pg){var m0=emd('<p class="tt">Comissão paga</p><p class="sb">'+esc(sub(r))+'</p><div class="rs"><div><span>Comissão'+comLbl(r)+'</span><b>'+(v?"R$ "+nm2(v):"—")+'</b></div><div style="color:#0a8a07"><span>STATUS COMISSÃO</span><b>'+SV.ok+' Pago</b></div></div><p class="sb">Para desfazer, edite direto na planilha.</p><div class="bt"><button class="ok">Fechar</button></div>',1);m0.querySelector(".ok").onclick=ecl;return}
+ var m=emd('<p class="tt">Comissão paga</p><p class="sb">'+esc(sub(r))+'</p><div class="rs"><div><span>Cachê</span><b>R$ '+nm2(r.cach)+'</b></div><div><span>Custos</span><b>R$ '+nm2(r.desp)+'</b></div><div style="color:#0000FF"><span>Comissão'+comLbl(r)+'</span><b>'+(v?"R$ "+nm2(v):"—")+'</b></div></div><p class="sb">Marca <b>STATUS COMISSÃO = "Pago"</b> na planilha. Depois disso custos e cachê ficam bloqueados aqui.</p><div class="bt"><button class="cn">Cancelar</button><button class="ok">Confirmar</button></div>');
  m.querySelector(".cn").onclick=ecl;m.querySelector(".ok").onclick=function(){wfin("comissao",{},{scom:"Pago"},"Comissão marcada como paga",m)}}
 var fcss=document.createElement("style");fcss.textContent=
  /* barra fixa do topo: 5 botões, sempre no mesmo lugar (desabilitar não muda o layout) */
@@ -334,7 +334,7 @@ var VL={st:["Proposta emitida","Proposta descartada","Em negociação","Show con
  eq:["LEVAR","CONFIRMAR","2CDJ+Mixer","XDJ","Controladora"],hosp:["Contratante","Artista","Não"],
  ctr:["Sim","Não","Pendente"],nf:["Sim","Não","Pendente"],rec:["Pago","Pendente","Entrada 30%","Entrada 50%"]};
 var DTF=["dt","dprop","dapr","dsin"],MNY=["cach","desp"],RO={dow:"automático pela data",liq:"cachê bruto − despesas",rec:"use o botão Cachê recebido",recpor:"use o botão Cachê recebido",drec:"use o botão Cachê recebido"};
-var HLP={st:"Ao mudar para Show confirmado, a aprovação, o sinal e o contrato são preenchidos",hi:"HH:MM · madrugada (00:00–05:59) conta como a noite da data do show",ini:"HH:MM ou a definir",dur:"H:MM (ex.: 1:30)",prod:"pessoas além do artista",com:"% sobre o cachê líquido",tel:"telefone do contratante",dsin:"automático: aprovação + prazo da 1ª parcela"};
+var HLP={st:"Ao mudar para Show confirmado, a aprovação, o sinal e o contrato são preenchidos",hi:"HH:MM · madrugada (00:00–05:59) conta como a noite da data do show",ini:"HH:MM ou a definir",dur:"H:MM (ex.: 1:30)",prod:"pessoas além do artista",com:"% sobre o cachê líquido ou valor fixo em R$",tel:"telefone do contratante",dsin:"automático: aprovação + prazo da 1ª parcela"};
 function isoL(d){return d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2)}
 function hojeIso(){return isoL(new Date())}
 function brD(s){return String(s||"").replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g,"$3/$2/$1")}
@@ -361,7 +361,7 @@ var _wa=waArtista;waArtista=function(r,a){var t=_wa(r,a),g=segsOf(r);return g?t.
 function onSt(v){if(v!=="Show confirmado")return;var r=cur_(),a=cur.a,ch=[];
  if(!r.dapr){setVal("dapr",hojeIso());ch.push("Data de aprovação: "+br(hojeIso()))}
  r=cur_();var sp=splitPct(opt(r,a,"pag"));if(!r.dsin&&sp&&r.dapr){var d=new Date(r.dapr+"T12:00");d.setDate(d.getDate()+(+opt(r,a,"dias")||7));setVal("dsin",isoL(d));ch.push("Vencimento do sinal ("+sp+"%): "+br(isoL(d)))}
- if(!r.ctr||r.ctr==="Não"){setVal("ctr","Pendente");ch.push("Contrato: Pendente")}
+ if(!r.ctr){var cv=ctrDef(r.cat)==="Não"?"Não":"Pendente";setVal("ctr",cv);ch.push("Contrato: "+cv)}/* nunca troca o que já foi escolhido */
  buildForms();renderSum();bar();
  modal('<b>Show confirmado</b><p>'+(ch.length?"Preenchido junto:<br>• "+ch.map(esc).join("<br>• "):"Aprovação, sinal e contrato já estavam preenchidos.")+'</p><p class="note">Ao salvar, a planilha é atualizada; na próxima sincronização o show aparece como confirmado no app do artista, no Painel e na agenda. Próximos passos: aba <b>Contrato</b> (gerar e enviar), <b>Cachê recebido</b> quando o sinal entrar.</p><div class="dvmb"><button class="pri c">OK</button></div>',function(m){m.querySelector(".c").onclick=function(){m.remove()}})}
 function lbl(i,t){var s=document.createElement("small");s.className="fhl";s.textContent=t;i.parentNode.appendChild(s);return s}
@@ -393,7 +393,7 @@ function finRender(){var sd=document.querySelector(".dvside");if(!sd)return;var 
  function it(l,v,cl,id,bc,bt){return'<div class="fit"><div class="fil"><small>'+l+'</small><b class="'+cl+'">'+v+'</b></div><button type="button" class="'+bc+'" id="'+id+'"'+D+'>'+bt+"</button></div>"}
  box.innerHTML="<h2>Financeiro</h2><div class=\"fin\">"+it("Custos",num(r.desp)?"R$ "+nm2(r.desp):"—","","fcu","fb1","Lançar custos")
   +it("Cachê recebido",stc==="ok"?SV.ok+" Pago":rv>0?"R$ "+nm2(rv)+" de R$ "+nm2(c):"Pendente",stc,"fca","fb2","Cachê recebido")
-  +it("Comissão"+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":""),(comV(r)?"R$ "+nm2(comV(r))+" · ":"")+(pg?SV.ok+" Paga":"Pendente"),pg?"ok":"pe","fco","fb3"+(pg?" fdn":""),pg?SV.ok+" Comissão paga":"Comissão paga")
+  +it("Comissão"+comLbl(r),(comV(r)?"R$ "+nm2(comV(r))+" · ":"")+(pg?SV.ok+" Paga":"Pendente"),pg?"ok":"pe","fco","fb3"+(pg?" fdn":""),pg?SV.ok+" Comissão paga":"Comissão paga")
   +(w?(pg?'<p class="finh">Comissão paga: custos e cachê ficam bloqueados aqui (edite direto na planilha).</p>':""):'<p class="finh">Disponível quando a gravação for liberada para este artista.</p>')+"</div>";finBind()}
 /* detalhe dos custos: a nota da célula DESPESAS não vem na sincronização (IMPORTRANGE não copia notas); lida na hora pelo escrita.gs (op "notas") */
 function parseNota(t){var d={},n=0;String(t||"").split("\n").forEach(function(l){var m=/^(.+?):\s*R\$\s*([\d.,]+)\s*$/.exec(l.trim());if(!m)return;CI.forEach(function(c){if(c[1]===m[1].trim()){d[c[0]]=pv(m[2]);n++}})});return n?d:null}
@@ -451,6 +451,14 @@ function live(){if(!cur||!WS.on||!WS.send||cur.p._pend||cur.p._gh)return;var k=c
  function(e){LIVE[k]={s:"er",m:"não consegui ler a planilha agora; mostrando a última sincronização"+(e&&e.err?" ("+e.err+")":"")};if(ck()===k)bar()})}
 var css3=document.createElement("style");css3.textContent='.dvlv{font-size:11px;border-radius:6px;padding:2px 8px;font-weight:600;background:#eef0ff;color:#0000b3}.dvlv.ok{background:#e6f4ea;color:#0a6b2a}.dvlv.er{background:#fce8e6;color:#b3261e}'
  +'.hrsw{display:block}.hrt{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}.hrr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 36px;gap:6px;align-items:end;margin-bottom:6px}.hrr label{display:block;min-width:0}.hrr small{display:block;font-size:11px;color:#888;margin-bottom:1px}.hrr input{width:100%}.hrx{height:34px;padding:0;font-size:18px;line-height:1;color:#c5221f}.hrx:disabled{color:#bbb;cursor:default}.hrb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hra{border:1px dashed #FF5B1F!important;color:#a33a00;background:#FFF2EC!important;font-weight:600}';document.head.appendChild(css3);
+/* contrato padrão pela categoria: Casa noturna = "Não"; demais = "Sim". Preenche só quando o campo está vazio (ou ainda com o valor que o próprio padrão pôs);
+   nunca troca o que o usuário escolheu. Vale ao definir a categoria e em proposta nova (Nova / Copiar para / sugestões aplicadas). */
+function ctrDef(cat){cat=String(cat||"").trim();return !cat?"":/^casa noturna$/i.test(cat)?"Não":"Sim"}
+function ctrPut(p,o,r){var d=ctrDef(r.cat);if(!d||r.ctr===d)return 0;if(r.ctr&&r.ctr!==p._ctra)return 0;o.ctr=d;p._ctra=d;return 1}
+function ctrAuto(){if(!cur||!WRT(cur.a))return;var k=ck(),o=OV[k]||(OV[k]={});if(!ctrPut(cur.p,o,cur_()))return;var e=$("f_ctr");if(e)e.value=o.ctr;bar()}
+document.addEventListener("change",function(e){var t=e.target;if(!t||!cur)return;if(t.id==="f_cat")ctrAuto();else if(t.id==="f_ctr")delete cur.p._ctra},false);
+var _apc=addProp;addProp=function(o,a){o=Object.assign({},o,{_nw:1});var d=ctrDef(o.cat);if(d&&!o.ctr){o.ctr=d;o._ctra=d}return _apc(o,a)};
+var _bfc=buildForms;buildForms=function(){if(cur&&cur.p._nw&&WRT(cur.a)){var k=ck();ctrPut(cur.p,OV[k]||(OV[k]={}),cur_())}return _bfc.apply(this,arguments)};
 /* formulário otimizado (bkux.js) usa estes internos */
 window.BXUX={bar:function(){bar()},similar:function(r,a){return similar(r,a)},FSUG:FSUG,ck:function(){return ck()},allArts:function(){return allArts()}};
 })();

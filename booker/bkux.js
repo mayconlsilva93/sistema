@@ -18,7 +18,16 @@ var css=document.createElement("style");css.id="uxcss";css.textContent=
 '#forms .uxc{border-left:4px solid #FF5B1F;padding-top:14px}'
 +'#forms .uxh{display:flex;align-items:center;gap:10px;margin:0 0 10px}#forms .uxh i{width:30px;height:30px;border-radius:50%;background:#FF5B1F;color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}'
 +'#forms .uxh b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;flex:1}#forms .uxn{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#ffe3d6;color:#b23a0b}#forms .uxn.z{background:#eee;color:#666}'
-+'#forms .uxg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}#forms .uxg>label,#forms .uxg>div{min-width:0}#forms .uxg>.w2{grid-column:span 2}#forms .uxg>.wf,#forms .uxg>.u3{grid-column:1/-1}'
++'#forms .uxg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;row-gap:0;grid-auto-flow:row}#forms .uxg>*{min-width:0;grid-row:span 3;margin:0 0 12px}#forms .uxg>.w2{grid-column:span 2}#forms .uxg>.wf,#forms .uxg>.u3{grid-column:1/-1}'
+/* grade única: cada campo = 3 linhas (rótulo, campo, ajuda) alinhadas com os vizinhos (subgrid); mesma altura para input/select */
++'#forms .uxg>label{display:grid;grid-template-rows:subgrid;row-gap:4px;align-content:start;padding:0;gap:4px 0}#forms .uxg>label>span:first-child{align-self:end;font-size:13px;line-height:17px;margin:0;display:block}'
++'#forms .uxg>label>.uxx{grid-row:3;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}#forms .uxg>label>.uxx:empty{display:none}#forms .uxg>label>.uxx>small,#forms .uxg>label>.uxx>.fhl,#forms .uxg>label>.uxx>.uxhint{margin:0}#forms .uxg>label>.uxx>*{max-width:100%}'
++'#forms .uxg>label>input:not([type=checkbox]),#forms .uxg>label>select,#forms .uxg>label>.uxcm{grid-row:2;align-self:start}#forms .uxg>label>input:not([type=checkbox]):not([type=radio]),#forms .uxg>label>select,#forms .uxg>label>.uxcm>input{height:40px;min-height:40px;box-sizing:border-box;padding:0 10px;margin:0;width:100%;font-size:15px;line-height:normal;border-radius:9px}'
++'#forms .uxg>label>textarea{grid-row:2;box-sizing:border-box;width:100%;margin:0;min-height:80px}#forms .uxg>label>.er{grid-row:3;margin:0}'
++'#forms .uxcm{display:flex;gap:6px;min-width:0}#forms .uxcm input{flex:1;min-width:0}#forms .uxtg{display:flex;flex:none;height:40px;border:1px solid #d9d9d9;border-radius:9px;overflow:hidden;box-sizing:border-box}#forms .uxtg button{border:0;border-radius:0;margin:0;height:100%;min-width:38px;padding:0 9px;background:#fff;color:#555;font:700 13px/1 inherit;cursor:pointer}#forms .uxtg button+button{border-left:1px solid #d9d9d9}#forms .uxtg button.on{background:#FF5B1F;color:#0a0a0a}'
++'#forms .uxset .hrr input{height:40px;box-sizing:border-box;border:1px solid #d9d9d9;border-radius:9px;padding:0 8px;margin:0;font:inherit;font-size:15px;width:100%;min-width:0;background:#fff;color:inherit}#forms .uxset .hrr input:focus{outline:0;border-color:#FF5B1F}#forms .uxset .hrx{height:40px;align-self:end}'
++'#forms details.uxcd .fg{column-gap:12px;row-gap:12px}#forms details.uxcd .fg>label>span{font-size:13px;line-height:17px;margin-bottom:4px}#forms details.uxcd .fg>label>input,#forms details.uxcd .fg>label>select{height:40px;box-sizing:border-box;padding:0 10px;margin:0;width:100%;font-size:15px;border-radius:9px}'
++'#forms .uxg>.uxs{margin:6px 0 2px}#forms .uxg>.uxset,#forms .uxg>.uxsg,#forms .uxg>details{margin-bottom:12px}'
 +'#forms .uxs{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#666;margin:6px 0 2px;grid-column:1/-1}'
 +'#forms .uxset{grid-column:1/-1;background:#fff3ec;border-radius:10px;padding:10px 12px;margin-top:6px}#forms .uxset .hrt{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#b23a0b;margin-bottom:6px}'
 +'#forms .uxset .hrr{display:grid;grid-template-columns:48px repeat(3,minmax(0,1fr)) 34px;gap:6px;background:#fff;border:1px solid #ffd2bf;border-radius:10px;padding:6px 8px;margin-bottom:6px;align-items:center}#forms .uxset .hrr:before{content:attr(data-set);font-size:12px;font-weight:700;color:#FF5B1F;min-width:44px}'
@@ -33,7 +42,7 @@ var css=document.createElement("style");css.id="uxcss";css.textContent=
 +'#forms .uxtip{border:2px solid #FF5B1F;background:#fff8f4;border-left-width:4px}#forms .uxtip .uxh b{text-transform:none;letter-spacing:0;font-size:14px}#forms .uxtip .uxsub{font-size:12px;color:#b23a0b;margin:-6px 0 10px 40px}'
 +'#forms .uxck{display:grid;grid-template-columns:1fr 1fr;gap:8px}#forms .uxck label{flex-direction:row!important;align-items:center;gap:8px;border:1px solid #eee;border-radius:8px;padding:8px 10px;background:#fff;font-size:12px;color:#888}#forms .uxck input{accent-color:#FF5B1F;width:16px;height:16px;margin:0 8px 0 0!important;flex:none}#forms .uxck b{color:#222}'
 +'#forms .uxta{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}#forms .uxta button{border-radius:20px;padding:8px 16px}#forms .uxta .pri{background:#FF5B1F;border-color:#FF5B1F;color:#fff}'
-+'#ux-hrs .uxg>label>small,#ux-hrs .hrb .fhl,#ux-show label>small{display:none}#forms .uxset .hrb{display:flex;align-items:center;flex-wrap:wrap;gap:6px}'
++'#ux-hrs .uxg>label small,#ux-hrs .hrb .fhl,#ux-show label small{display:none}#forms .uxset .hrb{display:flex;align-items:center;flex-wrap:wrap;gap:6px}'
 +'#opt.uxe{display:none}#dsug,.dvsg{display:none}'
 +'@media (max-width:700px){#forms .uxg{grid-template-columns:1fr 1fr}#forms .uxg>.w2{grid-column:1/-1}#forms .uxsgl,#forms .uxck{grid-template-columns:1fr}#forms .uxset .hrr:before{min-width:38px}}';
 document.head.appendChild(css);
@@ -49,7 +58,7 @@ var CARDS=[
 var RL={f_hi:"Início",f_hf:"Fim",f_tel:"Telefone / WhatsApp",f_prod:"Equipe (pessoas)",o_pag:"Condição de pagamento",o_p1pct:"% da 1ª parcela",o_dias:"Prazo da 1ª parcela (dias)",
  o_rt:"Rider técnico (documento)",o_desp:"Deslocamento e hospedagem (documento)",o_rh:"Rider no documento",o_fx:"Rider de efeitos (WhatsApp)",o_vform:"Validade proposta formal (dias)",o_vwa:"Validade no WhatsApp (dias)"};
 var HINT={f_pg_forma:"resumo do pagamento para a agenda, ex.: 50% até 10/01, 50% pós show; dia do evento; pago"};
-var WIDE={f_ev:"w2",f_loc:"w2",f_end_local:"w2",f_cont:"w2",f_tel:"",f_rid:"w2",f_obs:"wf",o_rhtxt:"wf",f_pg_forma:"w2"};
+var WIDE={f_ev:"w2",f_loc:"",f_end_local:"w2",f_cont:"w2",f_tel:"",f_rid:"w2",f_obs:"wf",o_rhtxt:"wf",f_pg_forma:"w2"};
 /* sem card: continuam na página (ocultos) para nada deixar de funcionar */
 var HIDE=["f_n","f__num","f_dow","f_desp","f_liq","f__comr","f_rec","f_recpor","f_drec"];
 var HOLD="uxhold";
@@ -109,12 +118,24 @@ function build(){var F=$("forms");if(!F||!cur)return;var h=hold();
    if(WIDE[it]!==undefined){l.classList.remove("w2","wf");if(WIDE[it])l.classList.add(WIDE[it])}
    if(HINT[it]&&!l.querySelector(".uxhint"))l.insertAdjacentHTML("beforeend",'<small class="uxhint">'+HINT[it]+'</small>');
    if(it==="f_dt"&&sp&&!$("uxdow")){var dw=document.createElement("span");dw.className="uxdow";dw.id="uxdow";sp.appendChild(dw)}
-   g.appendChild(l)});frag.appendChild(card)});
+   g.appendChild(l);wrap(l,it)});frag.appendChild(card)});
  HIDE.forEach(function(id){var l=lab(id);if(l){l.hidden=true;h.appendChild(l)}});
  olds.forEach(function(o){if(o.hasAttribute("data-ux")){o.remove();return}if(!o.querySelector("input:not([type=hidden]),select,textarea")||!o.matches(".p"))o.remove();else{o.hidden=true;h.appendChild(o)}});
  F.appendChild(frag);var opt=$("opt");if(opt)opt.classList.add("uxe");
  var ag=$("gen");if(ag){var ap=ag.closest(".p");ap.setAttribute("data-ux","p");var rs=$("rst");if(rs)rs.hidden=true;F.appendChild(ap)}
  dow();count()}
+/* rótulo | campo | ajuda: o que vem depois do campo (dicas, botões) vai para a 3ª linha da grade */
+function wrap(l,id){if(l.tagName!=="LABEL")return;var c=l.querySelector("[id='"+id+"']");if(!c||c.parentNode!==l&&!(c.parentNode&&c.parentNode.classList.contains("uxcm")))return;
+ var x=l.querySelector(":scope>.uxx");if(!x){x=document.createElement("div");x.className="uxx";l.appendChild(x)}
+ var top=c.parentNode.classList.contains("uxcm")?c.parentNode:c,n=top.nextSibling;while(n&&n!==x){var nx=n.nextSibling;x.appendChild(n);n=nx}
+ if(id==="f_com")comTg(l,c,x)}
+/* comissão: % do líquido ou valor fixo em R$ */
+function comTg(l,c,x){var w=c.parentNode.classList.contains("uxcm")?c.parentNode:null;if(!w){w=document.createElement("div");w.className="uxcm";l.insertBefore(w,c);w.appendChild(c);
+  var t=document.createElement("div");t.className="uxtg";t.setAttribute("role","group");t.setAttribute("aria-label","Tipo de comissão");t.innerHTML='<button type="button" data-u="%">%</button><button type="button" data-u="R$">R$</button>';w.appendChild(t);
+  t.onclick=function(e){var b=e.target.closest("button");if(!b||typeof comSetUnit!=="function")return;comSetUnit(b.dataset.u,c.value);comUi(c,t,x);bar();count();try{renderSum()}catch(er){}}}
+ comUi(c,w.querySelector(".uxtg"),x)}
+function comUi(c,t,x){var u=typeof comUnit==="function"?comUnit():"%";t.querySelectorAll("button").forEach(function(b){var on=b.dataset.u===u;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false")});
+ c.placeholder=u==="R$"?"ex.: 50":"ex.: 20";c.inputMode="decimal";var h=x&&x.querySelector(".fhl");if(h)h.textContent=u==="R$"?"valor fixo em R$ por show":"% sobre o cachê líquido"}
 function dow(){var e=$("uxdow"),i=$("f_dow"),d=$("f_dt");if(!e)return;var v=i&&i.value||"";if(!v&&d){var m=/(\d\d)\/(\d\d)\/(\d{4})|(\d{4})-(\d\d)-(\d\d)/.exec(d.value||"");if(m){var D=m[1]?new Date(+m[3],m[2]-1,+m[1]):new Date(+m[4],m[5]-1,+m[6]);v=["domingo","segunda","terça","quarta","quinta","sexta","sábado"][D.getDay()]}}e.textContent=v}
 function count(){document.querySelectorAll("#forms .uxc[id^=ux-]").forEach(function(c){var t=0,f=0;
  c.querySelectorAll(".uxg>label,.uxcd #cform>label").forEach(function(l){if(l.hidden||l.style.display==="none")return;var x=filled(l);if(x===null)return;t++;if(x)f++});

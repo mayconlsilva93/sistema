@@ -47,6 +47,8 @@ function trans(a,km){var md=(P.art[a]&&P.art[a].transp)||"motorista";
 function com(a,b,l,t,d){var A=P.art[a]||{},mn=(d>=2||t==="uni"||t==="unip")?(A.min2||A.min||0):(A.min||0),thr=A.thr30||1500;
  if(a==="Cadu Vieira"){if(b<450)return{v:50,r:"R$ 50 fixos (bruto abaixo de R$ 450)"};var p=l>=1000?.3:.2;return{v:l*p,r:(p*100)+"% do líquido"+(p>.2?" (líquido ≥ R$ 1.000)":"")}}
  if(b<mn)return{v:0,r:"abaixo do mínimo ("+brl(mn)+"): a combinar"};var q=l>=thr?.3:.2;return{v:l*q,r:(q*100)+"% do líquido"+(q>.2?" (líquido ≥ "+brl(thr)+")":"")}}
+/* comissão já definida na proposta (% do líquido ou valor fixo em R$) vale para o artista da proposta */
+function comPr(c,l){return c.u==="R$"?{v:c.n,r:brl(c.n)+" fixos (da proposta)"}:{v:l*c.n/100,r:String(c.n).replace(".",",")+"% do líquido (da proposta)"}}
 /* ---- um artista ---- */
 function one(a,o,nEq){var y=o.y==="auto"?DROMCALC.ano({dt:o.dt}):+o.y,x=DROMCALC.calc(P,{a:a,t:o.t,km:o.km||0,d:o.d,esp:o.esp,dt:y+"-06-01",loc:o.loc});
  if(x.v==null)return{a:a,err:x.nt.join(" · ")};
@@ -54,7 +56,7 @@ function one(a,o,nEq){var y=o.y==="auto"?DROMCALC.ano({dt:o.dt}):+o.y,x=DROMCALC
   tb=y===2027?x.v27:x.v26,ideal=r50(tb+hot+eqv),tr=trans(a,o.km||0),cust=Math.round(tr.v/10)*10+food+hot+eqv,
   A=P.art[a]||{},mn=(o.d>=2||o.t==="uni"||o.t==="unip")?(A.min2||A.min||0):(A.min||0),tp=tipico(a,o.t,o.km,o.d),
   fx=(o.km||0)<=40&&!SOC[o.t],lo=Math.max(mn,r50(ideal*.9),y===2027?r50(x.v26+hot+eqv):0),hi=fx?ideal:r50(ideal*1.1);
- if(lo>ideal)lo=ideal;var cm=com(a,ideal,ideal-cust,o.t,o.d),liq=ideal-cust;
+ if(lo>ideal)lo=ideal;var liq=ideal-cust,cm=a===o.pa&&o.pc?comPr(o.pc,liq):com(a,ideal,liq,o.t,o.d);
  return{a:a,y:y,x:x,tb:tb,hot:hot,food:food,eqv:eqv,tr:tr,cust:cust,ideal:ideal,lo:lo,hi:hi,tp:tp,cm:cm,liq:liq,art:liq-cm.v,fx:fx}}
 /* ---- interface ---- */
 var ARTS=function(){return(P&&P.artists||[]).filter(function(a){return BASE[a]})};
@@ -115,7 +117,7 @@ var CSS=document.createElement("style");CSS.textContent=
 document.head.appendChild(CSS);
 function init(r,a){shell();var d=/^\d{4}-\d\d-\d\d/.test(String(r.dt||""))?String(r.dt).slice(0,10):"",pr=parseInt(r.prod,10),hp=nrm(r.hosp),eq=nrm(r.eq);
  S={arts:[a],y:"auto",dt:d,t:DROMCALC.tipo(r.cat||""),d:hrs(r.dur)||1,cid:r.cid||"",km:null,kmm:0,src:"",loc:r.loc||"",ppl:1+(isNaN(pr)?0:pr),esp:0,tk:0,
-  h:hp==="contratante"?"c":hp==="artista"?"a":"n",h0:hp==="contratante"||hp==="artista"||hp==="nao"?1:null,eq:eq==="levar"?"levar":"casa"};
+  pa:a,pc:(function(c){return c&&c.n>0?c:null})(typeof comP==="function"?comP(r.com):null),h:hp==="contratante"?"c":hp==="artista"?"a":"n",h0:hp==="contratante"||hp==="artista"||hp==="nao"?1:null,eq:eq==="levar"?"levar":"casa"};
  if(P.artists.indexOf(a)<0)S.arts=["Cenoura"];form();dist()}
 window.BKCALC={open:function(r,a){if(!r)return;shell();LAST=r;load().then(function(){if(LAST===r)init(r,a)}).catch(function(e){var k=$("kc");if(k)k.innerHTML='<p class="kmu">Calculadora indisponível ('+esc(e&&e.message||e)+").</p>"})}};
 })();

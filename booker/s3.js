@@ -22,6 +22,17 @@ function br(iso){if(!iso)return"";var p=String(iso).split("-");return p.length==
 function brs(iso){if(!iso)return"";var p=String(iso).split("-");return p[2]+"/"+p[1]+"/"+p[0].slice(2)}
 function money(v){if(v===undefined||v===null||v==="")return"";var n=Number(String(v).replace(/\./g,"").replace(",","."));if(isNaN(n))n=Number(v);if(isNaN(n))return String(v);return"R$ "+n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function num(v){var n=Number(v);return isNaN(n)?0:n}
+/* comissão: % (número 0–1 na planilha, ex.: 0,2 = "20%") ou valor fixo em R$ (texto "R$50" na planilha do Cadu; número ≥ 1 também = R$) */
+function comP(v){if(v===undefined||v===null||v==="")return null;if(typeof v==="number")return isNaN(v)?null:v>=1?{u:"R$",n:v}:{u:"%",n:Math.round(v*1000)/10};
+  var s=String(v).trim(),n=parseFloat(s.replace(/[^\d,.-]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."));if(isNaN(n))return null;
+  if(/R\$/i.test(s))return{u:"R$",n:n};if(/%/.test(s))return{u:"%",n:n};return n>=1?{u:"R$",n:n}:{u:"%",n:Math.round(n*1000)/10}}
+function comVal(r,base){var c=comP(r&&r.com);return !c?0:c.u==="R$"?c.n:num(base)*c.n/100}
+function comBrl(n){return"R$ "+Number(n).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function comSheet(n){n=Math.round(n*100)/100;return"R$"+(n%1?n.toFixed(2).replace(".",","):String(n))}/* formato da planilha: R$50 · R$62,50 */
+function comLbl(r){var c=comP(r&&r.com);return !c||!c.n?"":c.u==="R$"?" (valor fixo)":" ("+String(c.n).replace(".",",")+"%)"}
+var COMU={};/* escolha do botão %/R$ (vale enquanto o valor for o que ela gerou) */
+function comUnit(){if(!cur)return"%";var k=key(cur.a,cur.p.n),v=cur_().com,x=COMU[k];if(x&&x.v===JSON.stringify(v===undefined?null:v))return x.u;var c=comP(v);return c&&c.n?c.u:x?x.u:"%"}
+function comSetUnit(u,t){var k=key(cur.a,cur.p.n);COMU[k]={u:u,v:""};setVal("com",t);var v=cur_().com;COMU[k].v=JSON.stringify(v===undefined?null:v)}
 function durFmt(d){if(!d)return"";var m=/^(\d+):(\d+)$/.exec(d);if(!m)return d;var h=+m[1],mi=+m[2];var a=h>0?h+(h===1?" hora":" horas"):"",b=mi>0?mi+(mi===1?" minuto":" minutos"):"";return a&&b?a+" e "+b:(a||b||"0 minutos")}
 function durCal(d){var m=/^(\d+):(\d+)$/.exec(d||"");return m?(+m[1]*60+ +m[2]):60}
 function prodFmt(p){if(p===undefined||p===""||p===null)return"";var n=Number(p);if(isNaN(n))return String(p);return n===0?"não acordado":n===1?"1 pessoa":n+" pessoas"}
@@ -60,15 +71,16 @@ var GROUPS=[
  ["Horários",[["hi","Início do evento","text"],["hf","Fim do evento","text"],["ini","Início do show","text"],["dur","Duração","text"]]],
  ["Produção",[["eq","Equipamento","text"],["rid","Rider de hospitalidade","text"],["hosp","Hospedagem","text"],["prod","Produção (pessoas)","text"],["obs","Observações","text","wf"]]],
  ["Contratante e venda",[["cont","Contratante","text","w2"],["tel","Contato","text"],["vend","Vendedor","text"],["dprop","Data da proposta","date"],["dapr","Data de aprovação","date"],["dsin","Vencimento do sinal","date"]]],
- ["Financeiro",[["cach","Cachê bruto (R$)","text"],["desp","Despesas (R$)","text"],["liq","Cachê líquido (R$)","text"],["com","Comissão (%)","text"],["_comr","Comissão (R$)","text",0,1],["pg_forma","Pagamento (agenda)","text"],["ctr","Contrato","text"],["nf","Nota fiscal","text"],["rec","Cachê recebido?","text"],["recpor","Recebido por","text"],["drec","Data do recebimento","text"]]]
+ ["Financeiro",[["cach","Cachê bruto (R$)","text"],["desp","Despesas (R$)","text"],["liq","Cachê líquido (R$)","text"],["com","Comissão","text"],["_comr","Comissão (R$)","text",0,1],["pg_forma","Pagamento (agenda)","text"],["ctr","Contrato","text"],["nf","Nota fiscal","text"],["rec","Cachê recebido?","text"],["recpor","Recebido por","text"],["drec","Data do recebimento","text"]]]
 ];
 function getVal(r,k){
   if(k==="_num")return numero(r,cur&&cur.a);
-  if(k==="_comr"){var l=r.liq!==undefined?num(r.liq):num(r.cach)-num(r.desp);return l&&r.com?l*num(r.com):""}
-  if(k==="com")return r.com!==undefined?String(Math.round(num(r.com)*1000)/10).replace(".",","):"";
+  if(k==="_comr"){var l=r.liq!==undefined?num(r.liq):num(r.cach)-num(r.desp);return l&&r.com?comVal(r,l):""}
+  if(k==="com"){var c=comP(r.com);return c?String(c.n).replace(".",","):""}
   var v=r[k];return v===undefined||v===null?"":String(v)}
 function setVal(k,v){var o=OV[key(cur.a,cur.p.n)]||(OV[key(cur.a,cur.p.n)]={});
-  if(k==="com"){var n=Number(String(v).replace(",","."));o.com=isNaN(n)?0:n/100}
+  if(k==="com"){var t=String(v==null?"":v).trim(),k0=key(cur.a,cur.p.n),u=/R\$/i.test(t)?"R$":COMU[k0]&&COMU[k0].v===""?COMU[k0].u:comUnit(),n=Number(t.replace(/^R\$\s*/i,"").replace(/%$/,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."));
+    o.com=!t||isNaN(n)?0:u==="R$"?(n?comSheet(n):0):n/100}
   else if(k==="prod"){o.prod=v===""?undefined:(isNaN(Number(v))?v:Number(v))}
   else o[k]=v;
   refreshDerived()}
@@ -277,8 +289,8 @@ function calName(a){return CAL[a]||("DJ "+a+" | DROM")}
 function agendaTitulo(r,a){var ev=(r.ev||"").trim(),lo=(r.loc||"").trim(),m=[];if(ev)m.push(ev);if(lo&&lo.toLowerCase()!==ev.toLowerCase())m.push(lo);return a+" - "+m.join(" - ")+(r.cid?" ("+r.cid+")":"")}
 function agendaDesc(r,a){
   var l=r.liq!==undefined?num(r.liq):num(r.cach)-num(r.desp);
-  var c=r.com!==undefined?Math.round(num(r.com)*1000)/10:"";
-  return["Cachê: "+money(r.cach),"Comissão: "+(c===""?"-":c+"%"),"Duração: "+(r.dur||"-"),"Rider Hospitalidade: "+(r.rid||"-"),"Equipamento: "+(r.eq||"-"),"Hospedagem: "+(r.hosp||"-")+(r.hosp&&!/^(n[aã]o|-)$/i.test(String(r.hosp).trim())&&Number(r.prod)>0?" ("+(Number(r.prod)+1)+" pessoas)":""),"Produção: "+(prodFmt(r.prod)||"-"),"Pagamento: "+(r.pg_forma||"PREENCHER"),"Contratante: "+(r.cont||"-"),"Contato: "+(r.tel||"-"),"Contrato: "+(r.ctr||"-"),"Número da proposta: "+numero(r,a),"Obs.: "+(r.obs||"-")].join("\n")}
+  var c=comP(r.com);
+  return["Cachê: "+money(r.cach),"Comissão: "+(!c?"-":c.u==="R$"?comBrl(c.n):c.n+"%"),"Duração: "+(r.dur||"-"),"Rider Hospitalidade: "+(r.rid||"-"),"Equipamento: "+(r.eq||"-"),"Hospedagem: "+(r.hosp||"-")+(r.hosp&&!/^(n[aã]o|-)$/i.test(String(r.hosp).trim())&&Number(r.prod)>0?" ("+(Number(r.prod)+1)+" pessoas)":""),"Produção: "+(prodFmt(r.prod)||"-"),"Pagamento: "+(r.pg_forma||"PREENCHER"),"Contratante: "+(r.cont||"-"),"Contato: "+(r.tel||"-"),"Contrato: "+(r.ctr||"-"),"Número da proposta: "+numero(r,a),"Obs.: "+(r.obs||"-")].join("\n")}
 function dataExt(r){return br(r.dt)+(r.dow?", "+r.dow:"")}
 function evHorario(r){return r.hi&&r.hf?r.hi+" "+asH(r.hf)+" "+r.hf:"a definir"}
 function riderTxt(r,a){var t=opt(r,a,"rt"),c=parLines(parGet(a,"Rider Técnico"));
@@ -361,7 +373,7 @@ function opt(r,a,k){var o=r["o_"+k];if(o!==undefined&&o!=="")return o;
   switch(k){case"pag":return r.dsin?"5050":"int12";case"desp":return h==="Contratante"?"sem_hosp":"inc";
    case"rt":return eq==="2CDJ+Mixer"?"A":eq==="LEVAR"?"C":"B";
    case"rh":return/completo/i.test(r.rid||"")?"completo":"padrao";
-   case"payee":return"artista";case"fx":return"nao";case"dias":return"7";case"vform":return"30";case"vwa":return"7";
+   case"payee":return"artista";case"fx":return"nao";case"dias":return"7";case"vform":return"7";case"vwa":return"7";
    case"docdata":return TODAY;case"p1data":return r.dsin||"";case"rhtxt":return r.rid||"";}
   return""}
 function parGet(a,pre,i){var P=(BASE[a]||{}).par||{};for(var k in P)if(k.indexOf(pre)===0){var v=P[k][i||0];if(v)return String(v)}return""}
@@ -408,7 +420,7 @@ function fillProposta(doc,r,a){var X=ctxOf(r,a),root=doc.documentElement,B=BASE[
   var rt=opt(r,a,"rt");rider(root,rt);
   var hl=rhLines(r,a);var rhp=fp(root,"Sem exigência");
   if(hl&&rhp){var last=rhp;hl.forEach(function(l,i){if(i===0)setRuns(rhp,[{t:l}]);else last=cloneAfter(last,[{t:l}])})}
-  var vv=fp(root,"A presente proposta é válida");if(vv){var n=Number(opt(r,a,"vform"))||30;setRuns(vv,[{t:"A presente proposta é válida por "+pad(n,2)+" ("+eN(n)+") dias, contados a partir da presente data."}])}
+  var vv=fp(root,"A presente proposta é válida");if(vv){var n=Number(opt(r,a,"vform"))||7;setRuns(vv,[{t:"A presente proposta é válida por "+pad(n,2)+" ("+eN(n)+") dias, contados a partir da presente data."}])}
   var dp=fp(root,"Florianópolis,");if(dp)setRuns(dp,[{t:"Florianópolis, "+dataLonga(X.dd)+"."}]);
   return root}
 function footerFill(xml,r,a,kind){var d=new DOMParser().parseFromString(xml,"application/xml"),root=d.documentElement;stripRed(root);
