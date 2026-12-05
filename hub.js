@@ -138,7 +138,7 @@ function HDUR(s){var g=HSG(s);return g?g.perm:(+s[5]||0)}
 function hdh(m){var h=Math.floor(m/60);m%=60;return(h?h+"h":"")+(m?(h?p2(m):m+"min"):"")}
 function ini(s){return HST(s)||new Date(B,s[19]-1,s[0],23,59).getTime()}
 function fim(s){var t=HST(s);return t?t+HDUR(s)*6e4:new Date(B,s[19]-1,s[0]+1,6,0).getTime()}
-var p2=n=>String(n).padStart(2,"0"),hmF=s=>{var g=HSG(s);if(g)return g.L.map(x=>p2(Math.floor(x[0]/60)%24)+":"+p2(x[0]%60)+"–"+p2(Math.floor(x[1]/60)%24)+":"+p2(x[1]%60)).join(" · ")+" ("+g.L.length+" sets · "+hdh(g.set)+")";var i=s[4];if(!i||i==="a definir")return"horário a definir";if(!s[5])return i;var t=+i.slice(0,2)*60+ +i.slice(3)+s[5];return i+" – "+p2(Math.floor(t/60)%24)+":"+p2(t%60)};
+var p2=n=>String(n).padStart(2,"0"),hmF=s=>{var g=HSG(s);if(g)return g.L.map(x=>p2(Math.floor(x[0]/60)%24)+":"+p2(x[0]%60)+"–"+p2(Math.floor(x[1]/60)%24)+":"+p2(x[1]%60)).join(" · ");var i=s[4];if(!i||i==="a definir")return"horário a definir";if(!s[5])return i;var t=+i.slice(0,2)*60+ +i.slice(3)+s[5];return i+" – "+p2(Math.floor(t/60)%24)+":"+p2(t%60)};
 function fal(ms){var m=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(m/60);m=m%60;return((h||m)===1?"Falta ":"Faltam ")+(h?h+"h"+(m?" "+m+"min":""):m+"min")}
 function hcard(x){var s=x[0],a=x[1],c='<div class="cd hcd"><div class="hd"><div class="dt"><small>'+WD[new Date(B,s[19]-1,s[0]).getDay()]+"</small><b>"+s[0]+'</b></div><div class="in"><b>'+esc(s[1]||s[2]||"")+"</b><span>"+esc([s[1]?s[2]:"",s[3]].filter(Boolean).join(" · "))+"</span><span>"+hmF(s)+"</span></div></div></div>",t=HST(s),n=Date.now(),g=HSG(s),e;
  if(g){var k=g.A.find(z=>n<z[1])||g.A[g.A.length-1];t=k[0];e=k[1];var sn=g.A.indexOf(k)+1}

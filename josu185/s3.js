@@ -45,10 +45,12 @@ function hp(s){var h=s[8]||"";if(!h)return"-";if(/^contratante$/i.test(h)&&+s[9]
 function stT(s){var m=/^(\d\d):(\d\d)/.exec(s[4]);if(!m)return null;var h=+m[1];return new Date(B,s[19]-1,s[0]+(h<6?1:0),h,+m[2])}
 function enT(s){var m=/^(\d\d):(\d\d)/.exec(s[4]);if(m){var h=+m[1];return new Date(B,s[19]-1,s[0]+(h<6?1:0),h,+m[2]+((dromSeg(s)||{}).perm||s[5]||0))}return new Date(B,s[19]-1,s[0]+1,6,0)}
 function fal(ms){var m=Math.max(1,Math.ceil(ms/60000)),h=Math.floor(m/60);m=m%60;return((h||m)===1?"Falta ":"Faltam ")+(h?h+"h"+(m?" "+m+"min":""):m+"min")}
-function cardA(s){var st=stT(s),n=Date.now(),c=card(s);if(!st)return c;var a=st.getTime(),e=enT(s).getTime();
- if(n>=a&&n<e)return'<div class="ag now"><div class="agl" data-en="'+e+'">Agora</div>'+c+"</div>";
- if(a>n&&a-n<=864e5)return'<div class="ag soon"><div class="agl" data-st="'+a+'">'+fal(a-n)+"</div>"+c+"</div>";return c}
-setInterval(function(){var n=Date.now(),rd=0;document.querySelectorAll(".ag.soon .agl[data-st]").forEach(function(x){var a=+x.dataset.st;if(a<=n)rd=1;else x.textContent=fal(a-n)});document.querySelectorAll(".ag.now .agl[data-en]").forEach(function(x){if(+x.dataset.en<=n)rd=1});if(rd&&typeof draw==="function")draw()},30000);
+function SGA(s){var g=typeof dromSeg==="function"?dromSeg(s):null;if(!g||!g.L||g.L.length<2)return null;var o=g.L[0][0]<360?1440:0;return g.L.map(x=>[new Date(B,s[19]-1,s[0],0,x[0]+o).getTime(),new Date(B,s[19]-1,s[0],0,x[1]+o).getTime()])}
+function cardA(s){var st=stT(s),n=Date.now(),c=card(s);if(!st)return c;var a=st.getTime(),e=enT(s).getTime(),A=SGA(s),sx="";
+ if(A){var k=A.find(z=>n<z[1])||A[A.length-1];a=k[0];e=k[1];sx=" · set "+(A.indexOf(k)+1)+"/"+A.length}
+ if(n>=a&&n<e)return'<div class="ag now"><div class="agl" data-en="'+e+'">Agora'+sx+'</div>'+c+"</div>";
+ if(a>n&&a-n<=864e5)return'<div class="ag soon"><div class="agl" data-sx="'+sx+'" data-st="'+a+'">'+fal(a-n)+sx+"</div>"+c+"</div>";return c}
+setInterval(function(){var n=Date.now(),rd=0;document.querySelectorAll(".ag.soon .agl[data-st]").forEach(function(x){var a=+x.dataset.st;if(a<=n)rd=1;else x.textContent=fal(a-n)+(x.dataset.sx||"")});document.querySelectorAll(".ag.now .agl[data-en]").forEach(function(x){if(+x.dataset.en<=n)rd=1});if(rd&&typeof draw==="function")draw()},30000);
 function cdl(s){return Array.isArray(s[26])?s[26].filter(x=>x&&x[0]):[]}function cde(t){return String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";")}/* 26 = detalhe dos custos (nota de DESPESAS da planilha) */
 function cdt(s){var L=cdl(s);return L.length?'<span class="cdt" style="display:block;font-size:12px;opacity:.75;line-height:1.45;margin-top:3px">'+L.map(x=>cde(x[0])+(x[1]!=null?": "+f(x[1]):"")).join("<br>")+"</span>":""}
 function cdi(s){var L=cdl(s);return L.length?" <small class=\"cdt\">("+L.map(x=>cde(x[0])+(x[1]!=null?" "+f(x[1]):"")).join(", ")+")</small>":""}
