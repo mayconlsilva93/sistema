@@ -1,3 +1,50 @@
+/* cópia de painel/ag.js (regras únicas da agenda) — manter igual ao ag.js */
+/* DROM · regras únicas de texto da agenda (site, motion da agenda semanal e aba Agenda do Painel).
+   AG.casting(s) -> artista do casting atual?   AG.tit(s) -> {t: título (caixa original), ci: cidade, pv: evento privado}
+   Linha do Painel (data.js ALL): s[0] dia, s[1] artista, s[2] "Local · Evento", s[3] cidade, s[14] mês índice, s[16] tipo, s[17] local, s[21] evento.
+   Tipos: N noite, B bar, L label, U universitária, F formatura, P particular, A aniversário, W casamento, C corporativo. */
+(function(root){
+var nz=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")};
+// títulos fixos combinados (busca por início do evento, sem acento/caixa)
+var FIX=[[/^recaida/,"Recaída UFSC"],[/^festa de fim do ciclo basico medicina upb/,"Fim do Ciclo Básico Med UPB"],
+ [/^cervejada bulls medicina joacaba/,"Cervejada Bulls Medicina - Velvet Music Bar"],[/^pre evento direito ufpr/,"Pré Evento Direito UFPR"],
+ [/^noite de gala medicina ufsc/,"Noite de Gala Med UFSC - Alameda Casa Rosa"],[/^corporativo/,"Evento corporativo"],
+ [/^venus - baile das deusas/,"Vênus Baile - Graffi House"],[/levorsse/,"Formatura Colégio Levorsse - Millennium Convention"],
+ [/^baile de formatura - medicina uniplac/,"Formatura Med Uniplac - Centroserra"],[/^ibiza$/,"Ibiza Floripa"]];
+// ajustes por data/artista (AAAA-MM-DD|índice do artista)
+var DIA={"2026-11-23|7":"Risco Zero Estudantil","2026-11-24|7":"Risco Zero Estudantil"};
+var LOC={"angra bar & restaurante":"Angra Bar","vegas bar universitario":"Vegas Bar","millennium convention center (ascade)":"Millennium Convention"};
+// casas noturnas mostram só a casa; estas mantêm "evento - casa"
+var EXC=/cenorita|revoada|sunflower|fomo|honey|cafezin|distorcao|uniboom|conca club|venus|akura|desordem|boiler|drom|label propria|reveillon|^baile d|^wide/;
+var ART=/ramonstro|carloto|sena|cenoura|maneira|amaro|josu|cadu vieira/;
+function loc(l){l=String(l||"").replace(/\s+-\s+Rua .*$/i,"").replace(/\s*\(2º andar\)/i,"").trim();return LOC[nz(l)]||l}
+function iso(s){var y=2023+Math.floor((s[14]-1)/12),m=(s[14]-1)%12+1;return y+"-"+(m<10?"0":"")+m+"-"+(s[0]<10?"0":"")+s[0]}
+function form(ev,l){var e=ev.replace(/^baile de formatura\s*(de|do|da)?\s*(-\s*)?/i,"Formatura ").replace(/^formatura\s*-\s*/i,"Formatura ").trim();
+ if(/^formatura$/i.test(e)||/particular/i.test(e))return"Formatura particular";
+ var t=l&&nz(e).indexOf(nz(l))<0?e+" - "+l:e;
+ if(t.length>44)t=t.replace(/Medicina/g,"Med").replace(/Odontologia/g,"Odonto");
+ if(t.length>48)t=t.replace(/\s*\([^)]*\)/g,"");
+ return t}
+function tit(s){
+ var ev=String(s[21]||"").replace(/\s*\(label própria\)/i,"").replace(/\s*\(OMITIR NA AGENDA\)/i,"").trim(),c=String(s[2]||""),
+  l=loc(s[17]||(ev&&c.indexOf(" · ")>0?c.slice(0,c.indexOf(" · ")):c)),ty=s[16]||"",ci=s[3]||"",n=nz(ev),raw=nz(s[21]),t,pv=false;
+ if(ci&&ci.indexOf("/")<0&&ci!=="Cidade não informada")ci+="/SC";
+ var dk=DIA[iso(s)+"|"+s[1]];
+ if(/d.trip/.test(n)){t=ev;pv=true;if(!s[3]||s[3]==="Cidade não informada")ci="Florianópolis/SC"}
+ else if(ty==="W"||/^casamento|bodas/.test(n)){t="Casamento";pv=true}
+ else if(ty==="A"||(ty!=="N"&&ty!=="B"&&/^aniversario/.test(n))){t=/15 anos/.test(n)?"Aniversário 15 Anos":"Evento particular";pv=true}
+ else if(ty==="F"||/formatura/.test(n)){t=form(ev||"Formatura",ev?l:"");pv=/particular/.test(nz(t))}
+ else if(ty==="P"||/\bprivate\b|particular/.test(n)){t="Evento particular";pv=true}
+ else if(/grêmio do hu/i.test(s[17]||c)){t=(ev||"Grêmio do HU")+" UFSC"}
+ else if(!ev){t=l}
+ else if((ty==="N"||ty==="B")&&!EXC.test(raw+" "+nz(l))&&!ART.test(raw)){t=l}
+ else t=nz(ev)===nz(l)?ev:ev+" - "+l;
+ for(var i=0;i<FIX.length;i++)if(FIX[i][0].test(n)){t=FIX[i][1];break}
+ if(dk)t=dk;
+ return{t:t,ci:ci,pv:pv}}
+var AG={casting:function(s){return s[1]<8},tit:tit,nz:nz};
+if(typeof module!=="undefined")module.exports=AG;else root.AG=AG;
+})(this);
 
 /*WK*/var WK=DD.WK;/*/WK*/
 /*AG*/(function(){
