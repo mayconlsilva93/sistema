@@ -1,4 +1,4 @@
-/* DROM · Tarefas no app do artista (popup + faixa de lembrete). Tarefas criadas no Hub (Apps Script, app "tarefas", criptografadas com a chave do PIN).
+/* DROM · Tarefas no app do artista. Sem popup automático nem faixa: as tarefas aparecem na aba Início (home.js), cujo "Resolver" abre a ficha (DROMTAR.open). Sino e push continuam. Tarefas criadas no Hub (Apps Script, app "tarefas", criptografadas com a chave do PIN).
    "Já enviei" vai para o app "tarok". Custos do mês só quando ligado no Hub (cfg.custos). */
 (function(){
 var URL="https://script.google.com/macros/s/AKfycbzk5iksIZVvdK27taLTcpQbdPebxGjP7ilwNxiQDYwUuTSaMz80Hifmgr-5aazWhI0R/exec";
@@ -17,10 +17,7 @@ var st=document.createElement("style");st.textContent=
 ".tpo .tb{padding:16px}.tpo h3{margin:0 0 10px;font-size:17px;color:#111;text-transform:none;letter-spacing:0;font-weight:800}.tpo .tz{display:inline-block;background:#eceeff;color:#0000FF;font-weight:800;border-radius:8px;padding:5px 10px;font-size:14px;margin-bottom:10px}.tpo.rd .tz{background:#ffe5e5;color:#d50000}"+
 ".tpo p{margin:0 0 12px;font-size:15px;line-height:1.45;white-space:pre-line}.tpo .tl{background:#f3f3f3;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}.tpo .tl ul{margin:6px 0 0;padding-left:20px}"+
 ".tpo .tbt{display:flex;gap:8px}.tpo .tbt button{flex:1;border-radius:10px;padding:12px 8px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;border:1.5px solid #0000FF}.tpo .t0{background:#fff;color:#0000FF}.tpo .t1{background:#0000FF;color:#fff}"+
-".tpo.cf{z-index:131;background:rgba(0,0,0,.25)}"+
-".tbr{position:fixed;left:10px;right:10px;bottom:calc(var(--nvh,58px) + env(safe-area-inset-bottom,0px) + 40px);z-index:44;background:#fff;border:2px solid #0000FF;border-radius:14px;display:flex;align-items:center;gap:10px;padding:9px 10px;box-shadow:0 4px 14px rgba(0,0,0,.15);cursor:pointer;max-width:560px;margin:0 auto;color:#111}"+
-".tbr i{flex:none;width:28px;height:28px;border-radius:50%;background:#0000FF;color:#fff;font-weight:800;font-size:16px;line-height:28px;font-style:normal;text-align:center}.tbr span{flex:1;font-size:14.5px;font-weight:600}.tbr span b{color:#0000FF}"+
-".tbr.rd{border-color:#d50000}.tbr.rd i{background:#d50000}.tbr.rd span b{color:#d50000}.tbr button{border:0;background:none;font-size:20px;color:#555;cursor:pointer;padding:0 4px}";
+".tpo.cf{z-index:131;background:rgba(0,0,0,.25)}";
 document.head.appendChild(st);
 var day=t=>{var d=new Date(t);return d.getFullYear()*1e4+d.getMonth()*100+d.getDate()},today=()=>day(Date.now());
 function pz(t,full){var d=new Date(t),h=d.getHours()===23&&d.getMinutes()===59?"":" às "+p2(d.getHours())+":"+p2(d.getMinutes()),dm=p2(d.getDate())+"/"+p2(d.getMonth()+1);
@@ -48,27 +45,22 @@ var sk=x=>x.id+(x.ed?"@"+x.ed:"");
 async function load(){var cur=mg(await list("tarefas"));
  var ok=await list("tarok");ok.forEach(x=>{if(x&&(x.f===F||String(x.f).endsWith("/"+F)))DONE[x.id]=x.ts});(ls.g("done")||[]).forEach(id=>DONE[id]=DONE[id]||1);
  T=(cur.T||[]).filter(x=>{if(x.x)return false;if(x.k==="rn"&&Date.now()>=rnEnd(x))return false;x._f=(x.to||[]).find(g=>(g===F||g.endsWith("/"+F))&&!(x.xf||[]).includes(g));return !!x._f}).concat(custos(cur.cfg)).filter(x=>!DONE[x.id]).sort((a,b)=>a.due-b.due);
- bar();bell();auto()}
+ bell()}
 function bell(){if(!window.DROMNADD)return;var sn=ls.g("bell")||[],L=T.filter(x=>sn.indexOf(sk(x))<0);if(!L.length)return;L.forEach(x=>sn.push(sk(x)));ls.s("bell",sn.slice(-100));DROMNADD(L.map(x=>({t:lb(x),b:x.k==="rn"?rnW(x):"Prazo: "+pz(x.due)})))}
-function auto(){if(document.querySelector(".tpo"))return;var seen=ls.g("seen")||{},now=Date.now();
- var x=T.find(x=>{if(x.k==="rn")return false;var s=seen[sk(x)];if(!s)return true;var rp=x.rem&&"p" in x.rem?x.rem.p:3;if(rp===null)return false;/* em branco no Hub = sem popups repetidos */var p=(rp||3)*H;return red(x)&&now-s>=p});if(x)pop(x)}
-function bar(){var o=document.querySelector(".tbr");if(o)o.remove();var x=T[0];if(!x||sessionStorage.getItem("tbrx"+F)===sk(x))return;
- var b=document.createElement("div");b.className="tbr"+(red(x)?" rd":"");b.innerHTML="<i>!</i><span>"+esc(lb(x))+(x.k==="rn"?". <b>"+esc(Date.now()>=x.due?"Acontecendo agora":(day(x.due)===today()?"Hoje":rnW(x).split(" · ")[0])+" às "+hm(x.due))+"</b>":". Prazo: <b>"+esc(pz(x.due))+"</b>")+"</span><button type=button aria-label=Fechar>✕</button>";
- b.onclick=e=>{if(e.target.tagName==="BUTTON"){sessionStorage.setItem("tbrx"+F,sk(x));b.remove();return}pop(x)};document.body.appendChild(b)}
 function rpop(x){var m=document.createElement("div");m.className="tpo";m.innerHTML='<div role="dialog" aria-modal="true"><div class="th">Reunião</div><div class="tb"><h3>'+esc(x.ti||"Reunião")+'</h3><span class="tz">'+esc(rnW(x))+"</span>"+(x.tx?"<p>"+esc(x.tx)+"</p>":"")+(x.ln?'<p style="word-break:break-all">'+esc(x.ln.replace(/^https?:\/\//,""))+"</p>":"")+'<div class="tbt"><button class="t0" type="button">Fechar</button>'+(x.ln?'<button class="t1" type="button">Entrar na reunião</button>':"")+"</div></div></div>";
  document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector(".t0").onclick=()=>m.remove();var j=m.querySelector(".t1");if(j)j.onclick=()=>{m.remove();window.open(/^https?:/.test(x.ln)?x.ln:"https://"+x.ln,"_blank","noopener")}}
 function pop(x){if(x.k==="rn")return rpop(x);var seen=ls.g("seen")||{};seen[sk(x)]=Date.now();ls.s("seen",seen);var cm=x.k==="cm",m=document.createElement("div");m.className="tpo"+(red(x)?" rd":"");
  var lst=cm&&x.L?'<div class="tl">Shows para informar custos: <b>'+x.L.length+"</b><ul>"+x.L.slice(0,12).map(s=>"<li>"+esc(W[new Date(B,s[19]-1,s[0]).getDay()].replace(/^./,c=>c.toUpperCase())+" "+p2(s[0])+"/"+p2((s[19]-1)%12+1)+" · "+(s[1]&&s[2]&&s[1]!==s[2]?s[1]+" ("+s[2]+")":(s[1]||s[2]||"")))+"</li>").join("")+"</ul>"+"</div>":"";
  m.innerHTML='<div role="dialog" aria-modal="true"><div class="th">'+esc(tn(x))+'</div><div class="tb">'+(x.ev?"<h3>"+esc(x.ev)+"</h3>":"")+'<span class="tz">Prazo: '+esc(pz(x.due,1))+"</span><p>"+esc(x.tx||"")+"</p>"+lst+
-  '<div class="tbt"><button class="t0" type="button">'+(cm?"Depois":"Lembrar depois")+'</button><button class="t1" type="button">'+(cm?"Informar custos agora":"Já enviei")+"</button></div></div></div>";
+  '<div class="tbt"><button class="t0" type="button">Fechar</button><button class="t1" type="button">'+(cm?"Informar custos agora":"Já enviei")+"</button></div></div></div>";
  document.body.appendChild(m);m.onclick=e=>{if(e.target===m)m.remove()};m.querySelector(".t0").onclick=()=>m.remove();
  m.querySelector(".t1").onclick=()=>{if(cm){m.remove();try{view="m";MO=x.mi;YR=YF(MO);flt="T";selD=null}catch(e){}var f=document.querySelector('nav button[data-t="a"]');if(f)f.click();else try{tab="a";draw()}catch(e){}return}conf(x,m)}}
 function conf(x,pm){var c=document.createElement("div");c.className="tpo cf";c.innerHTML='<div role="dialog" aria-modal="true"><div class="th">Confirmação</div><div class="tb"><p style="font-size:17px;font-weight:600">Confirma o envio das informações solicitadas?</p><div class="tbt"><button class="t0" type="button">Cancelar</button><button class="t1" type="button">Sim, já enviei</button></div></div></div>';
  document.body.appendChild(c);c.querySelector(".t0").onclick=()=>c.remove();
- c.querySelector(".t1").onclick=async()=>{c.remove();pm.remove();DONE[x.id]=Date.now();var d=ls.g("done")||[];d.push(x.id);ls.s("done",d.slice(-100));T=T.filter(y=>y.id!==x.id);bar();
+ c.querySelector(".t1").onclick=async()=>{c.remove();pm.remove();DONE[x.id]=Date.now();var d=ls.g("done")||[];d.push(x.id);ls.s("done",d.slice(-100));T=T.filter(y=>y.id!==x.id);
   try{var iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},K,new TextEncoder().encode(JSON.stringify({id:x.id,f:x._f||F,ts:Date.now()}))));
    await fetch(URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({app:"tarok",iv:b6(iv),ct:b6(ct)})})}catch(e){}}}
 window.DROMTAR={reload:load,list:()=>T,open:pop};
-load();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});setInterval(()=>{if(!document.hidden)auto()},10*60e3);
-setInterval(()=>{var n=T.length;T=T.filter(x=>x.k!=="rn"||Date.now()<rnEnd(x));if(T.length!==n||(T[0]&&T[0].k==="rn"))bar()},60e3);/* reunião some quando termina; faixa "Acontecendo agora" */
+load();document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+setInterval(()=>{T=T.filter(x=>x.k!=="rn"||Date.now()<rnEnd(x))},60e3);/* reunião some quando termina */
 })();
