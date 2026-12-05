@@ -298,7 +298,7 @@ function riderTxt(r,a){var t=opt(r,a,"rt"),c=parLines(parGet(a,"Rider Técnico")
   return c.length?c.join("\n"):"Sonorização para atendimento ao público\n01 Caixa de retorno\n01 Microfone sem fio\n01 Telão em proporção 16:9 (recomendado)\n02 Cabos XLR\n01 Mesa/Praticável\n02 Tomadas de energia elétrica"}
 function fxTxt(a){return parLines(parGet(a,"Rider de efeitos")).join("\n")}
 function rhTxt(r,a){var l=rhLines(r,a);return l?l.join("\n"):"Sem exigências, bastando o acesso às mesmas opções de alimentação e bebidas do evento."}
-function waProposta(r,a){var X=ctxOf(r,a),d=opt(r,a,"desp"),pay=opt(r,a,"pag"),n=prodN(r),o=[],p1=opt(r,a,"p1pct")||String(splitPct(pay)||50);
+function waProposta(r,a){var X=ctxOf(r,a),d=opt(r,a,"desp"),pay=opt(r,a,"pag"),n=prodN(r),o=[],p1=String(splitPct(pay)||opt(r,a,"p1pct")||50);/* % da 1ª parcela = o da condição de pagamento (mesmo do contrato) */
   o.push("*"+nome(a)+" - Proposta Nº "+numero(r,a)+"*","");
   if(X.ev&&X.ev!==(r.loc||"").trim())o.push("Evento: "+X.ev);
   if(r.loc)o.push("Local: "+r.loc);
@@ -373,7 +373,7 @@ function opt(r,a,k){var o=r["o_"+k];if(o!==undefined&&o!=="")return o;
   switch(k){case"pag":return r.dsin?"5050":"int12";case"desp":return h==="Contratante"?"sem_hosp":"inc";
    case"rt":return eq==="2CDJ+Mixer"?"A":eq==="LEVAR"?"C":"B";
    case"rh":return/completo/i.test(r.rid||"")?"completo":"padrao";
-   case"payee":return"artista";case"fx":return"nao";case"dias":return"7";case"vform":return"7";case"vwa":return"7";
+   case"payee":return"artista";case"fx":return"nao";case"dias":return"7";case"vform":return"7";case"vwa":return(r.o_vform!==undefined&&r.o_vform!=="")?r.o_vform:"7";/* uma validade só (a da proposta formal) */
    case"docdata":return TODAY;case"p1data":return r.dsin||"";case"rhtxt":return r.rid||"";}
   return""}
 function parGet(a,pre,i){var P=(BASE[a]||{}).par||{};for(var k in P)if(k.indexOf(pre)===0){var v=P[k][i||0];if(v)return String(v)}return""}
@@ -489,7 +489,7 @@ function fillContrato(doc,r,a){var X=ctxOf(r,a),root=doc.documentElement,B=BASE[
     var pay=opt(r,a,"pag"),sp=splitPct(pay),m={inicio:0,int12:1,pos:2};
     I.forEach(function(p,i){if(sp||m[pay]!==i)rmOnly(p)});
     if(!sp)L.forEach(rmOnly);
-    else{var v1=Math.round(num(r.cach)*sp)/100,v2=Math.round((num(r.cach)-v1)*100)/100,dt=opt(r,a,"p1data");
+    else{var v1=Math.round(num(r.cach)*sp)/100,v2=Math.round((num(r.cach)-v1)*100)/100,dt=r.dsin||opt(r,a,"p1data");
       setRuns(L[0],[{t:sp+"% ("+money(v1)+") através de transferência bancária, até o dia "},dt?{t:br(dt)}:ph(),{t:";"}]);
       setRuns(L[1],[{t:(100-sp)+"% ("+money(v2)+") até 12 horas antes do início da apresentação, conforme data e horário indicados no item 1.2."}])}
     /* PIX */
