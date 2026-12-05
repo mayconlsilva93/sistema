@@ -6,7 +6,7 @@
 (function(root){
 var nz=function(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")};
 // títulos fixos combinados (busca por início do evento, sem acento/caixa)
-var FIX=[[/iee - instituto estadual/,"Formatura IEE - MC Centro de Eventos"],[/terceirao colegio militar/,"Formatura Colégio Militar - Celebrate Park"],
+var FIX=[[/^formatura unisul - f\d+/,"Formatura Unisul - Arena Opus"],[/medicina unifebe/,"Formatura Med Unifebe - The Forest"],[/iee - instituto estadual/,"Formatura IEE - MC Centro de Eventos"],[/terceirao colegio militar/,"Formatura Colégio Militar - Celebrate Park"],
  [/colegio coc e az/,"Formatura COC e AZ - Arena Opus"],[/colegio elite palhoca/,"Formatura Colégio Elite - Firenze Centro de Eventos"],
  [/lidia leal gomes/,"Formatura EEB Lídia Leal Gomes - Nova Itália Park Hotel"],[/laercio caldeira/,"Formatura EEB Laércio Caldeira de Andrada - Arena Opus"],
  [/^reveillon joaquina/,"Réveillon Joaquina 2027 - Atôa na Jôa"],[/^reveillon prefeitura de palhoca/,"Réveillon Prefeitura de Palhoça"],[/^recaida/,"Recaída UFSC"],[/^festa de fim do ciclo basico medicina upb/,"Fim do Ciclo Básico Med UPB"],
@@ -20,7 +20,7 @@ var LOC={"angra bar & restaurante":"Angra Bar","vegas bar universitario":"Vegas 
 // casas noturnas mostram só a casa; estas mantêm "evento - casa"
 var EXC=/batukada|baile da brum|cenorita|revoada|sunflower|fomo|honey|cafezin|distorcao|uniboom|conca club|venus|akura|desordem|boiler|drom|label propria|reveillon|^baile d|^wide/;
 var ART=/ramonstro|carloto|sena|cenoura|maneira|amaro|josu|cadu vieira/;
-function loc(l){l=String(l||"").replace(/\s+-\s+Rua .*$/i,"").replace(/\s*\(2º andar\)/i,"").trim();return LOC[nz(l)]||l}
+function loc(l){l=String(l||"").replace(/\s+-\s+Rua .*$/i,"").replace(/\s*\(2º andar\)/i,"").trim();if(/^arena opus/i.test(l))return"Arena Opus";return LOC[nz(l)]||l}
 function iso(s){var y=2023+Math.floor((s[14]-1)/12),m=(s[14]-1)%12+1;return y+"-"+(m<10?"0":"")+m+"-"+(s[0]<10?"0":"")+s[0]}
 function form(ev,l){var e=ev.replace(/^baile de formatura\s*(de|do|da)?\s*(-\s*)?/i,"Formatura ").replace(/^formatura\s*-\s*/i,"Formatura ").trim();
  if(/^formatura$/i.test(e)||/particular/i.test(e))return"Formatura Particular";
