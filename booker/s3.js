@@ -300,7 +300,7 @@ function waProposta(r,a){var X=ctxOf(r,a),d=opt(r,a,"desp"),pay=opt(r,a,"pag"),n
   o.push("*Rider de Hospitalidade:*",rhTxt(r,a),"","*Validade da proposta: "+(opt(r,a,"vwa")||"7")+" dias.*");
   return o.join("\n")}
 function waArtista(r,a){var B=BASE[a]||{};
-  return["*✅ Show Confirmado - "+a+"*","Local: "+(r.loc||""),"Data: "+dataExt(r),"Horário de início: "+(r.ini||"a definir"),"Duração: "+durFmt(r.dur),"Cachê: "+money(r.cach),"Rider: "+(r.rid||"-"),"Chave PIX: "+(B.pix||"-"),"Presskit: "+(B.pk||"-")].join("\n")}
+  return["*Show Confirmado - "+a+"*","Local: "+(r.loc||""),"Data: "+dataExt(r),"Horário de início: "+(r.ini||"a definir"),"Duração: "+durFmt(r.dur),"Cachê: "+money(r.cach),"Rider: "+(r.rid||"-"),"Chave PIX: "+(B.pix||"-"),"Presskit: "+(B.pk||"-")].join("\n")}
 function calLink(r,a){
   var t=agendaTitulo(r,a),d=agendaDesc(r,a),loc=[r.loc,r.cid].filter(Boolean).join(", ");
   var dates="",m=/^(\d+):(\d+)$/.exec(r.ini||"");

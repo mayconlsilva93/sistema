@@ -5,9 +5,17 @@
 var TA="Artista Teste",HAS=!!BASE[TA];if(!HAS)BASE[TA]={p:[]};
 Object.keys(BASE).forEach(function(a){(BASE[a].p||[]).forEach(function(p){["ev","loc","cid","cont","tel","obs"].forEach(function(k){if(typeof p[k]==="number")p[k]=String(p[k])})})});/* textos numéricos na planilha (ex.: evento "2024") quebravam a lista */
 var WRA={"Artista Teste":1,"Ramonstro":1,"Carloto":1,"Sena":1,"Cenoura":1,"Maneira":1,"Amaro":1,"Josu":1,"Cadu Vieira":1,"Brinquinho":1,"Liquinho":1};/* liberados no escrita.gs (APPS.booker) */
+var SV={w:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>',ok:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg>',tip:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>'};/* ícones próprios (sem emoji) */
 function WRT(a){return !!WRA[a]&&!!BASE[a]&&(a!==TA||HAS)}/* artistas com gravação liberada */
 var WS={on:false},WSP=null;/* escrita: se w.json falhou (rede), tenta de novo a cada uso em vez de ficar desligada a sessão inteira */
-function wsReady(){if(WS.on)return Promise.resolve(WS);if(!WSP)WSP=(window.DROMW&&window.DROMBKK?DROMW.cfg("w.json",window.DROMBKK).catch(function(){return{on:false}}):Promise.resolve({on:false})).then(function(w){if(w&&w.on)WS=w;WSP=null;try{if(cur)bar()}catch(e){}return WS});return WSP}
+var WSST="…";/* "…" conectando, "on", "off" */
+function wsReady(){if(WS.on)return Promise.resolve(WS);WSST="…";wsBan();if(!WSP)WSP=(window.DROMW&&window.DROMBKK?DROMW.cfg("w.json",window.DROMBKK).catch(function(){return{on:false}}):Promise.resolve({on:false})).then(function(w){if(w&&w.on)WS=w;WSP=null;WSST=WS.on?"on":"off";wsBan();try{tbar();if(cur)bar()}catch(e){}return WS});return WSP}
+/* faixa vermelha: sem conexão de escrita = Nova, Copiar para e Salvar bloqueados (nada é criado nem salvo só no aparelho) */
+function wsBan(){var f=$("fb");if(!f)return;var b=$("wsoff");if(WSST==="on"){if(b)b.remove();return}
+ if(!b){b=document.createElement("div");b.id="wsoff";f.parentNode.insertBefore(b,f.nextSibling)}
+ b.className="wsoff"+(WSST==="…"?" ck":"");b.innerHTML=WSST==="…"?"<b>Conectando à planilha…</b> Nova, Copiar para e Salvar liberam quando a conexão estiver pronta.":'<b>Sem conexão com a planilha.</b> Nova, Copiar para e Salvar estão bloqueados: nada é criado nem salvo só neste aparelho. <button type="button" id="wsrt">Tentar de novo</button>';
+ var r=$("wsrt");if(r)r.onclick=function(){wsReady()}}
+var wcss=document.createElement("style");wcss.textContent=".wsoff{background:#c5221f;color:#fff;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px;line-height:1.35;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wsoff.ck{background:#fff3ee;color:#8a2f0a;border:2px solid #FF5B1F}.wsoff button{background:#fff;color:#c5221f;border:0;border-radius:16px;height:32px;padding:0 14px;font-weight:700;cursor:pointer}.emlk{background:#fce8e6;border:2px solid #c5221f;color:#8a1c17;border-radius:10px;padding:10px 14px;margin:0 0 10px;font-size:14px;line-height:1.35}.emoff [data-copy],.emoff .act button,.emoff a.btn{opacity:.35;pointer-events:none}.ico{display:inline-block;width:1em;height:1em;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}";document.head.appendChild(wcss);
 wsReady();
 /* campo do Booker -> título da coluna na linha 4 da aba PROPOSTAS ("TÍTULO>1" = coluna sem título logo à direita) */
 var FM={dt:"DATA DO SHOW",st:"STATUS",loc:"LOCAL",ev:"EVENTO",cid:"CIDADE/UF",cat:"CATEGORIA",hi:"HORÁRIO DO EVENTO",hf:"HORÁRIO DO EVENTO>1",ini:"INÍCIO DO SHOW",dur:"DURAÇÃO",eq:"EQUIPAMENTO",obs:"OBSERVAÇÕES",rid:"RIDER HOSPITALIDADE",hosp:"HOSPEDAGEM",prod:"PRODUÇÃO",cont:"CONTRATANTE",tel:"CONTRATANTE>1",vend:"VENDEDOR",dprop:"DATA PROPOSTA",dapr:"DATA APROVAÇÃO",dsin:"VENCIMENTO SINAL",cach:"CACHÊ BRUTO",desp:"DESPESAS",com:"COMISSÃO",ctr:"CONTRATO",nf:"NOTA FISCAL",hn:"nota:INÍCIO DO SHOW"};/* hn = nota da célula INÍCIO DO SHOW (vários horários) */
@@ -46,13 +54,14 @@ var TI={nw:'<path d="M12 5v14M5 12h14"/>',cf:'<path d="M12 4v11M7.5 10.5 12 15l4
 function tbar(){var t=$("bktb");if(!t)return;if(!t.firstChild){t.innerHTML=[["nw","Nova","Nova"],["cf","Copiar de…","Copiar de…"],["ct","Copiar para…","Copiar para…"],["sv","Salvar","Salvar"],["ds","Descartar alterações","Descartar"]].map(function(b){return'<button type="button" id="tb'+b[0]+'" class="tb tb'+b[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TI[b[0]]+'</svg><span class="tl">'+b[1]+'</span><span class="ts">'+b[2]+'</span></button>'}).join("");
   $("tbnw").onclick=function(){guard(newProp)};$("tbcf").onclick=function(){if(cur)copyFrom()};$("tbct").onclick=function(){if(cur)guard(copyTo)};$("tbsv").onclick=function(){if(dirty())save()};$("tbds").onclick=function(){if(dirty())discard()}}
  var c=!!cur,w=c&&WRT(cur.a),d=dirty(),S=function(id,on,tt){var b=$(id);b.disabled=!on;b.title=tt;b.setAttribute("aria-label",tt)};
- S("tbnw",1,"Nova proposta");
+ var on=WSST==="on",off=on?"":WSST==="…"?"Conectando à planilha…":"Sem conexão com a planilha";
+ S("tbnw",on,on?"Nova proposta":off);
  S("tbcf",c,c?"Copiar dados de outra proposta para esta":"Copiar de…: escolha uma proposta primeiro");
- S("tbct",c,c?"Copiar esta proposta para uma nova":"Copiar para…: escolha uma proposta primeiro");
- S("tbsv",d,d?"Salvar alterações":!c?"Salvar: escolha uma proposta primeiro":!w?"Somente leitura: disponível quando a gravação for liberada para este artista":"Nada para salvar");
+ S("tbct",c&&on,!on?off:c?"Copiar esta proposta para uma nova":"Copiar para…: escolha uma proposta primeiro");
+ S("tbsv",d&&(on||cur.p._gh),d&&!on&&!cur.p._gh?off:d?"Salvar alterações":!c?"Salvar: escolha uma proposta primeiro":!w?"Somente leitura: disponível quando a gravação for liberada para este artista":"Nada para salvar");
  S("tbds",d,d?"Descartar alterações":"Descartar alterações: nada para descartar");$("tbsv").classList.toggle("dd",d)}
-function bar(){tbar();if(!cur)return;var w=WRT(cur.a),d=dirty();
- $("dvbar").innerHTML='<div class="dvb">'+(w?'<span class="dvst '+(d?"dd":"ok")+'">'+(d?"● Alterações não salvas":"✓ Tudo salvo")+'</span><span class="dvdev">'+(WS.on?"grava na planilha de "+esc(cur.a):"gravação desligada: salvo só neste aparelho")+"</span>":'<span class="dvro">Somente leitura · as edições valem só nesta tela; nada é gravado nas planilhas</span>')+"</div>"+'<div id="dsug"></div>';var lv=LIVE[ck()];if(lv)$("dvbar").querySelector(".dvb").insertAdjacentHTML("beforeend",'<span class="dvlv '+lv.s+'">'+esc(lv.m)+"</span>");finRender();sug()}
+function bar(){tbar();emLock();if(!cur)return;var w=WRT(cur.a),d=dirty();
+ $("dvbar").innerHTML='<div class="dvb">'+(w?'<span class="dvst '+(d?"dd":"ok")+'">'+(d?"Alterações não salvas":SV.ok+" Tudo salvo")+'</span><span class="dvdev">'+(WS.on?"grava na planilha de "+esc(cur.a):"sem conexão com a planilha: nada é salvo")+"</span>":'<span class="dvro">Somente leitura · as edições valem só nesta tela; nada é gravado nas planilhas</span>')+"</div>"+'<div id="dsug"></div>';var lv=LIVE[ck()];if(lv)$("dvbar").querySelector(".dvb").insertAdjacentHTML("beforeend",'<span class="dvlv '+lv.s+'">'+esc(lv.m)+"</span>");finRender();sug()}
 var _bar0=bar;bar=function(){_bar0();if(!cur)return;var b=$("dvbar");if(!b)return;
  if(cur.p._pend)b.insertAdjacentHTML("afterbegin",'<div class="dvgh pd"><b>Nova (sem nº)</b> criando na planilha… o que você digitar agora será gravado no Nº que a planilha der.</div>');
  else if(cur.p._gh){b.insertAdjacentHTML("afterbegin",'<div class="dvgh"><b>Esta proposta não está na planilha</b> <span>Os dados abaixo existem só neste aparelho.</span> <button type="button" class="pri" id="ghw">Gravar na planilha</button></div>');$("ghw").onclick=function(){if(dirty())saveLocal(ck(),cur.p,"Salvo neste aparelho").then(ghostWrite);else ghostWrite()}}};
@@ -63,7 +72,7 @@ function save(){return saveFor(cur.a,cur.p)}
 function saveFor(art,p){var k=key(art,p.n);
  if(p._gh)return saveLocal(k,p,"Salvo só neste aparelho: esta proposta ainda não está na planilha (use Gravar na planilha)");
  if(p._pend){toast("Aguardando o Nº da planilha: as alterações vão para ele assim que ela responder");return Promise.resolve(false)}
- if(!WS.on)return wsReady().then(function(){return WS.on?saveFor(art,p):saveLocal(k,p,"Salvo neste aparelho")});if(BUSY)return Promise.resolve(false);
+ if(!WS.on)return wsReady().then(function(){if(WS.on)return saveFor(art,p);wErr({err:"Sem conexão com a planilha: nada foi salvo. As alterações continuam na tela; tente Salvar de novo quando a conexão voltar."});return false});if(BUSY)return Promise.resolve(false);
  var o=OV[k]||{},o0=SAVED[k]||{},ch={};Object.keys(FM).forEach(function(f){var a=o[f],b=o0[f];if(a!==undefined&&JSON.stringify(a)!==JSON.stringify(b)&&!(b===undefined&&String(a)===String(p[f]==null?"":p[f])))ch[f]=a});
  var h=sheetH(ch);if(!h)return saveLocal(k,p,"Salvo (nenhum campo da planilha mudou)");
  BUSY=1;toast("Gravando na planilha…");
@@ -100,7 +109,7 @@ function openP(a,n){$("flt").value="all";if($("q"))$("q").value="";$("art").valu
 function reSel(){var k=cur?ck():"";fillProps(k)}
 function addProp(o,a){a=WRT(a)?a:TA;
  return wsReady().then(function(){
-  if(!WS.on){wErr({err:"Sem conexão com a planilha: a proposta não foi criada (nenhum Nº foi reservado). Tente de novo."});return Promise.reject({err:"off"})}
+  if(!WS.on){if(cur){$("prop").value="";pick()}wErr({err:"Sem conexão com a planilha: a proposta NÃO foi criada e nenhum Nº foi reservado. Nenhuma proposta ficou aberta, para nada ser digitado por cima de outra. Tente de novo quando a conexão voltar."});return Promise.reject({err:"off"})}
   var t="nova"+Date.now().toString(36)+(++PSEQ),p=Object.assign({st:"Proposta emitida",dprop:TODAY,vend:"Maycon"},o,{n:t});p.dow=dowOf(p.dt);
   var f={};Object.keys(p).forEach(function(k){if(k!=="n"&&p[k]!==null&&p[k]!==undefined&&p[k]!=="")f[k]=p[k]});
   p._pend=1;PEND++;BASE[a].p.push(p);SAVED[key(a,t)]={};OV[key(a,t)]={};openP(a,t);toast("Criando na planilha…");
@@ -114,15 +123,21 @@ function fixN(a,p,n,ig){var tk=key(a,p.n),nk=key(a,n);
  BASE[a].p=BASE[a].p.filter(function(x){return x===p||String(x.n)!==String(n)});
  p.n=n;delete p._pend;OV[nk]=OV[tk]||{};SAVED[nk]=SAVED[tk]||{};delete OV[tk];delete SAVED[tk];delete LIVE[tk];
  var q=CL_(p);WSV[nk]={t:Date.now(),h:{},nw:q,sv:1};iput("ws",WSV);
- return persist().then(function(){reSel();toast("Proposta "+numero(p,a)+" criada na planilha de "+a+(ig&&ig.length?" (fora da lista desta planilha, em branco: "+ig.join(", ")+")":""));
+ return persist().then(function(){reSel();return vfy(a,p)}).then(function(ok){if(!ok)return;toast("Proposta "+numero(p,a)+" criada e conferida na planilha de "+a+(ig&&ig.length?" (fora da lista desta planilha, em branco: "+ig.join(", ")+")":""));
   if(JSON.stringify(OV[nk])!==JSON.stringify(SAVED[nk]))return saveFor(a,p)}).then(function(){return{a:a,p:p}})}
+/* conferência: lê a linha do Nº devolvido; se não bater (Nº, data), erro bloqueante */
+function vfy(a,p){var bad=function(m){modal('<b>'+SV.w+' Conferência falhou: Nº '+esc(String(p.n))+'</b><p>'+esc(m)+'</p><p>Abra a planilha de '+esc(a)+' e confira a linha antes de enviar a proposta. Não use este Nº até conferir.</p><div class="dvmb"><button class="pri c">Entendi</button></div>',function(m){m.querySelector(".c").onclick=function(){m.remove()}});return false};
+ return WS.send("ler",a,{n:+p.n}).then(function(x){if(!x||!x.ok||!x.r||!x.r.rows||!x.r.rows[0])return bad("A planilha não devolveu a linha ("+((x&&x.err)||"sem resposta")+").");
+  var c=x.r.cols,v=x.r.rows[0],g=function(t){var i=c.indexOf(t);return i<0?"":v[i]},n=+g("Nº"),dt=String(g("DATA DO SHOW")||"").slice(0,10);
+  if(n!==+p.n)return bad("A linha lida tem Nº "+n+".");if(p.dt&&dt&&dt!==String(p.dt).slice(0,10))return bad("A data na planilha ("+dt+") é diferente da proposta ("+p.dt+").");return true},
+  function(){return bad("Não consegui ler a linha de volta (conexão).")})}
 /* criar falhou: sem confirmação (pode ter sido criada) ou já com dados digitados -> fica "fora da planilha" neste aparelho, com Gravar na planilha; senão some */
 function failNew(a,p,r){var tk=key(a,p.n),o=OV[tk]||{};delete p._pend;
  if((r&&r.pend)||Object.keys(o).length){p._gh=1;Object.assign(p,o);OV[tk]={};SAVED[tk]={};NEW.push(Object.assign(CL_(p),{_a:a}));persist()}
  else{BASE[a].p=BASE[a].p.filter(function(x){return x!==p});delete OV[tk];delete SAVED[tk]}
  reSel();wErr({err:((r&&r.err)||"Falha de conexão.")+(p._gh?" A proposta ficou só neste aparelho, marcada “Esta proposta não está na planilha”: confira a planilha e use Gravar na planilha.":"")})}
 /* ---- proposta só neste aparelho (fora da planilha): Gravar na planilha ---- */
-var _num=numero;numero=function(r,a){if(r&&r._pend)return"nova (sem nº)";if(r&&r._gh)return"⚠ fora da planilha"+(/^\d+$/.test(String(r.n))?" (era "+r.n+")":"");return _num(r,a)};
+var _num=numero;numero=function(r,a){if(r&&r._pend)return"nova (sem nº)";if(r&&r._gh)return"FORA DA PLANILHA"+(/^\d+$/.test(String(r.n))?" (era "+r.n+")":"");return _num(r,a)};
 function ghFields(a,p){var r=R(a,p),f={};Object.keys(FM).forEach(function(k){if(r[k]!==null&&r[k]!==undefined&&r[k]!=="")f[k]=r[k]});return f}
 function ghostWrite(){if(!cur||!cur.p._gh)return;var a=cur.a,p=cur.p,r=R(a,p),lc=function(x){return String(x||"").trim().toLowerCase()};
  var rows=BASE[a].p.filter(function(x){return!x._gh&&!x._pend&&/^\d+$/.test(String(x.n))}).sort(function(x,y){return y.n-x.n});
@@ -175,7 +190,7 @@ function sug(){var box=$("dsug");if(!box||!cur)return;var r=cur_(),L=similar(r,1
  if(!L.length||!(r.loc||r.ev)){box.innerHTML="";return}var b=L[0],q=b.r,S=[];
  FSUG.forEach(function(f){var v=q[f[0]],cv=r[f[0]];if((cv===undefined||cv===null||cv===""||cv==="a definir")&&v!==undefined&&v!==null&&v!==""&&v!=="a definir")S.push([f[0],f[1],v])});
  S.forEach(function(s){var inp=$("f_"+s[0]);if(!inp)return;var c=document.createElement("button");c.type="button";c.className="dvsg";c.textContent="Sugestão: "+(s[0]==="cach"?money(s[2]):String(s[2]).split("\n")[0].slice(0,40));c.title="Da proposta de "+brs(q.dt)+(b.a!==cur.a?" · "+b.a:"");c.onclick=function(){setVal(s[0],s[0]==="cach"?num(s[2]):String(s[2]));c.remove();buildForms();bar()};inp.parentNode.appendChild(c)});
- box.innerHTML=S.length?'<div class="dvsb">💡 '+S.length+' sugest'+(S.length>1?"ões":"ão")+' com base em '+esc((q.ev||q.loc||"").trim())+" ("+esc(brs(q.dt))+(b.a!==cur.a?" · "+esc(b.a):"")+') <button id="dsa">Aplicar todas</button></div>':"";
+ box.innerHTML=S.length?'<div class="dvsb">'+SV.tip+' '+S.length+' sugest'+(S.length>1?"ões":"ão")+' com base em '+esc((q.ev||q.loc||"").trim())+" ("+esc(brs(q.dt))+(b.a!==cur.a?" · "+esc(b.a):"")+') <button id="dsa">Aplicar todas</button></div>':"";
  var ba=$("dsa");if(ba)ba.onclick=function(){var k=ck(),o=OV[k]||(OV[k]={});S.forEach(function(s){o[s[0]]=s[2]});buildForms();buildOpts();renderSum();renderAll();bar();toast("Sugestões aplicadas — confira e salve")}}
 var _bf=buildForms;buildForms=function(){_bf();setTimeout(sug,0)};
 
@@ -190,6 +205,13 @@ listFor=function(a){var open=$("flt").value==="open",L=[];(a?[a]:ORDER.filter(fu
 fillProps=function(keep){var a=$("art").value,L=listFor(a);
  $("prop").innerHTML='<option value="">'+(L.length?"Selecionar proposta ("+L.length+")":"Nenhuma proposta com esse filtro")+"</option>"+L.map(function(x){var p=x.p;return'<option value="'+esc(ovk(x.a,p.n))+'">'+numero(p,x.a)+" · "+br(p.dt)+(a?"":" · "+esc(x.a))+" · "+esc((p.ev||p.loc||"(sem evento)").trim()).slice(0,50)+(p.cid?" · "+esc(p.cid):"")+" · "+esc(p.st||"")+"</option>"}).join("");
  var sel=keep&&L.some(function(x){return ovk(x.a,x.p.n)===keep})?keep:"";$("prop").value=sel;lastSel=sel;if(sel)pick();else{cur=null;noSel()}};
+/* emissão: só emite o que está na planilha (sem alterações pendentes, sem proposta nova/fora da planilha, com conexão) */
+function emWhy(){if(!cur)return"";var p=cur.p;if(p._pend)return"a proposta ainda está sendo criada na planilha (sem Nº).";if(p._gh)return"esta proposta não está na planilha. Use Gravar na planilha primeiro.";
+ if(!WRT(cur.a))return"";if(dirty())return WSST==="on"?"há alterações não salvas. Salve na planilha antes de emitir.":"há alterações não salvas e não há conexão com a planilha para salvar.";return""}
+function emLock(){var w=emWhy();["t-p","t-c"].forEach(function(id){var s=$(id);if(!s)return;var b=s.querySelector(".emlk");s.classList.toggle("emoff",!!w);
+ if(!w){if(b)b.remove();return}if(!b){b=document.createElement("div");b.className="emlk";s.insertBefore(b,s.firstChild)}b.innerHTML=SV.w+" <b>Emissão bloqueada:</b> "+esc(w)})}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("#t-p button,#t-p a,#t-c button,#t-c a");if(!t||t.closest(".seg"))return;var w=emWhy();if(w){e.preventDefault();e.stopImmediatePropagation();wErr({err:"Emissão bloqueada: "+w})}},true);
+var _rd=renderDocs;renderDocs=function(){if(!cur)return;return _rd()};
 function noSel(){$("app").hidden=true;$("empty").hidden=false;$("empty").innerHTML='<b>Nenhuma proposta aberta.</b><br>Escolha uma proposta no seletor acima, busque por evento, local, cidade ou nº, ou use <b>Nova</b> para criar uma.';tbar()}
 
 /* ---- financeiro: Lançar custos, Cachê recebido, Comissão paga (mesma ideia e janelas dos apps dos artistas, dev/dev.js EDT) ---- */
@@ -206,15 +228,15 @@ function comV(r){var b=num(r.cach)-num(r.desp),c=num(r.com);return c>0&&c<1?b*c:
 function finOK(){return !!cur&&WRT(cur.a)}
 function finHTML(){var r=cur_(),c=num(r.cach),rv=recv(r),pg=cpaid(r),w=finOK(),pc=num(r.com);
  var stc=nh(r.rec)==="PAGO"?"ok":rv>0?"pa":"pe";
- return'<div class="fin"><div class="fini"><div><small>Cachê recebido</small><b class="'+stc+'">'+(stc==="ok"?"✓ Pago":rv>0?"R$ "+nm2(rv)+" de R$ "+nm2(c):"Pendente")+'</b></div><div><small>Custos</small><b>'+(num(r.desp)?"R$ "+nm2(r.desp):"—")+'</b></div><div><small>Comissão'+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":"")+'</small><b class="'+(pg?"ok":"pe")+'">'+(comV(r)?"R$ "+nm2(comV(r))+" · ":"")+(pg?"✓ Paga":"Pendente")+'</b></div></div>'+
-  '<div class="finb"><button type="button" class="fb1" id="fcu"'+(w?"":" disabled")+'>Lançar custos</button><button type="button" class="fb2" id="fca"'+(w?"":" disabled")+'>Cachê recebido</button><button type="button" class="fb3'+(pg?" fdn":"")+'" id="fco"'+(w?"":" disabled")+'>'+(pg?"✓ Comissão paga":"Comissão paga")+"</button></div>"+
+ return'<div class="fin"><div class="fini"><div><small>Cachê recebido</small><b class="'+stc+'">'+(stc==="ok"?SV.ok+" Pago":rv>0?"R$ "+nm2(rv)+" de R$ "+nm2(c):"Pendente")+'</b></div><div><small>Custos</small><b>'+(num(r.desp)?"R$ "+nm2(r.desp):"—")+'</b></div><div><small>Comissão'+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":"")+'</small><b class="'+(pg?"ok":"pe")+'">'+(comV(r)?"R$ "+nm2(comV(r))+" · ":"")+(pg?SV.ok+" Paga":"Pendente")+'</b></div></div>'+
+  '<div class="finb"><button type="button" class="fb1" id="fcu"'+(w?"":" disabled")+'>Lançar custos</button><button type="button" class="fb2" id="fca"'+(w?"":" disabled")+'>Cachê recebido</button><button type="button" class="fb3'+(pg?" fdn":"")+'" id="fco"'+(w?"":" disabled")+'>'+(pg?SV.ok+" Comissão paga":"Comissão paga")+"</button></div>"+
   (w?(pg?'<p class="finh">Comissão paga: custos e cachê ficam bloqueados aqui (edite direto na planilha).</p>':""):'<p class="finh">Lançar custos, cachê e comissão: disponível quando a gravação for liberada para este artista.</p>')+"</div>"}
 function finBind(){if(!finOK())return;var r=cur_();$("fcu").onclick=function(){custos(cur_())};$("fca").onclick=function(){var x=cur_();if(nh(x.rec)==="PAGO"){okm("Cachê já recebido por completo (Pago).");return}cacheM(x)};$("fco").onclick=function(){comissao(cur_())}}
 function sub(r){return brs(r.dt)+" · "+(r.ev||r.loc||"")+" · Proposta "+numero(r,cur.a)}
 function emd(h,lock){ecl();var m=document.createElement("div");m.id="emd";if(lock)m.className="lk";m.innerHTML='<div class="md" role="dialog" aria-modal="true">'+h+"</div>";document.body.appendChild(m);m.addEventListener("click",function(e){if(e.target===m)ecl()});var f=m.querySelector("input:not([disabled]),button");if(f&&!("ontouchstart" in window))setTimeout(function(){f.focus()},0);return m}
 function ecl(){var m=document.getElementById("emd");if(m)m.remove()}
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.getElementById("emd"))ecl()});
-function okm(t){var m=emd('<div class="okm"><i>✓</i><p class="tt">'+esc(t)+'</p><div class="bt"><button class="ok">OK</button></div></div>');m.querySelector(".ok").onclick=ecl}
+function okm(t){var m=emd('<div class="okm"><i>'+SV.ok+'</i><p class="tt">'+esc(t)+'</p><div class="bt"><button class="ok">OK</button></div></div>');m.querySelector(".ok").onclick=ecl}
 function erro(t){var m=emd('<div class="okm"><i style="background:#c5221f">!</i><p class="tt">Não foi gravado na planilha</p><p class="sb" style="margin-top:8px">'+esc(t)+'</p><div class="bt"><button class="ok">OK</button></div></div>');m.querySelector(".ok").onclick=ecl}
 function wait(m){var b=m.querySelectorAll(".bt button");b.forEach(function(x){x.disabled=true});var o=m.querySelector(".ok");if(o)o.textContent="Gravando…"}
 /* grava (planilha do Artista Teste via escrita.gs; sem URL em w.json: só neste aparelho) e aplica localmente até a próxima sincronização */
@@ -238,7 +260,7 @@ function custos(r){var L=cpaid(r),k=ck(),sv=CUD[k],det=(sv&&sv.det)||{},tot=num(
   CUD[k]={det:d,tot:t};iput("cud",CUD);wfin("custos",{det:dl,tot:t},{desp:t,liq:num(r.cach)-t},"Custos lançados com sucesso",m)}}
 function cacheM(r,pv0,pd0,por0){var L=cpaid(r),c=num(r.cach),rv=recv(r),pd=Math.max(0,c-rv),ch=[],por=por0||"Artista";
  if(rv>0){ch.push(["Restante",pd])}else{ch.push(["Cachê total",c]);ch.push(["Sinal 30%",c*.3]);ch.push(["Sinal 50%",c*.5])}ch.push(["Outro",null]);
- var h='<p class="tt">Cachê recebido</p><p class="sb">'+esc(sub(r))+(L?"<br>comissão paga · edição bloqueada":"")+"</p>"+(rv>0?'<div class="rs"><div><span>Cachê</span><b>R$ '+nm2(c)+'</b></div><div style="color:#0a8a07"><span>✓ recebido</span><b>R$ '+nm2(rv)+'</b></div><div style="color:#c5221f"><span>pendente</span><b>R$ '+nm2(pd)+"</b></div></div>":"")
+ var h='<p class="tt">Cachê recebido</p><p class="sb">'+esc(sub(r))+(L?"<br>comissão paga · edição bloqueada":"")+"</p>"+(rv>0?'<div class="rs"><div><span>Cachê</span><b>R$ '+nm2(c)+'</b></div><div style="color:#0a8a07"><span>'+SV.ok+' recebido</span><b>R$ '+nm2(rv)+'</b></div><div style="color:#c5221f"><span>pendente</span><b>R$ '+nm2(pd)+"</b></div></div>":"")
   +'<p class="lb">Valor recebido</p><div class="vf"><span>R$</span><input inputmode="decimal" aria-label="Valor recebido" value="'+(pv0||nm2(ch[0][1]))+'"'+(L?" disabled":"")+'></div>'+(L?"":'<div class="chs">'+ch.map(function(x,i){return'<span role="button" tabindex="0" data-i="'+i+'"'+(i?"":' class="on"')+">"+x[0]+"</span>"}).join("")+"</div>")
   +'<p class="lb"'+(L?' style="margin-top:14px"':"")+'>Data do recebimento</p><input class="fld dt" aria-label="Data do recebimento" style="text-align:center" value="'+(pd0||hoje())+'"'+(L?" disabled":"")+">"
   
@@ -266,7 +288,7 @@ function dupMsg(r,val,d,c,rv){var st=nh(r.rec),eq=function(a,b){return Math.abs(
  if((tp==="s30"||tp==="s50")&&/^ENTRADA/.test(st))return"Sinal já registrado ("+r.rec+"). Para outra parcela use Outro.";
  return""}   /* Pago, recebimento igual e acima do cachê: confirmação em cacheM (extra=1 / repetido=1 / acima=1) */
 function comissao(r){var pg=cpaid(r),v=comV(r),pc=num(r.com);
- if(pg){var m0=emd('<p class="tt">Comissão paga</p><p class="sb">'+esc(sub(r))+'</p><div class="rs"><div><span>Comissão'+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":"")+'</span><b>'+(v?"R$ "+nm2(v):"—")+'</b></div><div style="color:#0a8a07"><span>STATUS COMISSÃO</span><b>✓ Pago</b></div></div><p class="sb">Para desfazer, edite direto na planilha.</p><div class="bt"><button class="ok">Fechar</button></div>',1);m0.querySelector(".ok").onclick=ecl;return}
+ if(pg){var m0=emd('<p class="tt">Comissão paga</p><p class="sb">'+esc(sub(r))+'</p><div class="rs"><div><span>Comissão'+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":"")+'</span><b>'+(v?"R$ "+nm2(v):"—")+'</b></div><div style="color:#0a8a07"><span>STATUS COMISSÃO</span><b>'+SV.ok+' Pago</b></div></div><p class="sb">Para desfazer, edite direto na planilha.</p><div class="bt"><button class="ok">Fechar</button></div>',1);m0.querySelector(".ok").onclick=ecl;return}
  var m=emd('<p class="tt">Comissão paga</p><p class="sb">'+esc(sub(r))+'</p><div class="rs"><div><span>Cachê</span><b>R$ '+nm2(r.cach)+'</b></div><div><span>Custos</span><b>R$ '+nm2(r.desp)+'</b></div><div style="color:#0000FF"><span>Comissão'+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":"")+'</span><b>'+(v?"R$ "+nm2(v):"—")+'</b></div></div><p class="sb">Marca <b>STATUS COMISSÃO = "Pago"</b> na planilha. Depois disso custos e cachê ficam bloqueados aqui.</p><div class="bt"><button class="cn">Cancelar</button><button class="ok">Confirmar</button></div>');
  m.querySelector(".cn").onclick=ecl;m.querySelector(".ok").onclick=function(){wfin("comissao",{},{scom:"Pago"},"Comissão marcada como paga",m)}}
 var fcss=document.createElement("style");fcss.textContent=
@@ -370,8 +392,8 @@ function finRender(){var sd=document.querySelector(".dvside");if(!sd)return;var 
  var r=cur_(),ok=!!r&&/^Show (confirmado|realizado)$/.test(r.st||"");box.hidden=!ok;if(!ok){box.innerHTML="";return}var c=num(r.cach),rv=recv(r),pg=cpaid(r),w=finOK(),pc=num(r.com),stc=nh(r.rec)==="PAGO"?"ok":rv>0?"pa":"pe",D=w?"":" disabled";
  function it(l,v,cl,id,bc,bt){return'<div class="fit"><div class="fil"><small>'+l+'</small><b class="'+cl+'">'+v+'</b></div><button type="button" class="'+bc+'" id="'+id+'"'+D+'>'+bt+"</button></div>"}
  box.innerHTML="<h2>Financeiro</h2><div class=\"fin\">"+it("Custos",num(r.desp)?"R$ "+nm2(r.desp):"—","","fcu","fb1","Lançar custos")
-  +it("Cachê recebido",stc==="ok"?"✓ Pago":rv>0?"R$ "+nm2(rv)+" de R$ "+nm2(c):"Pendente",stc,"fca","fb2","Cachê recebido")
-  +it("Comissão"+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":""),(comV(r)?"R$ "+nm2(comV(r))+" · ":"")+(pg?"✓ Paga":"Pendente"),pg?"ok":"pe","fco","fb3"+(pg?" fdn":""),pg?"✓ Comissão paga":"Comissão paga")
+  +it("Cachê recebido",stc==="ok"?SV.ok+" Pago":rv>0?"R$ "+nm2(rv)+" de R$ "+nm2(c):"Pendente",stc,"fca","fb2","Cachê recebido")
+  +it("Comissão"+(pc>0&&pc<1?" ("+Math.round(pc*100)+"%)":""),(comV(r)?"R$ "+nm2(comV(r))+" · ":"")+(pg?SV.ok+" Paga":"Pendente"),pg?"ok":"pe","fco","fb3"+(pg?" fdn":""),pg?SV.ok+" Comissão paga":"Comissão paga")
   +(w?(pg?'<p class="finh">Comissão paga: custos e cachê ficam bloqueados aqui (edite direto na planilha).</p>':""):'<p class="finh">Disponível quando a gravação for liberada para este artista.</p>')+"</div>";finBind()}
 /* detalhe dos custos: a nota da célula DESPESAS não vem na sincronização (IMPORTRANGE não copia notas); lida na hora pelo escrita.gs (op "notas") */
 function parseNota(t){var d={},n=0;String(t||"").split("\n").forEach(function(l){var m=/^(.+?):\s*R\$\s*([\d.,]+)\s*$/.exec(l.trim());if(!m)return;CI.forEach(function(c){if(c[1]===m[1].trim()){d[c[0]]=pv(m[2]);n++}})});return n?d:null}
@@ -424,7 +446,7 @@ function live(){if(!cur||!WS.on||!WS.send||cur.p._pend||cur.p._gh)return;var k=c
    var old=p[f]==null?null:p[f];if(String(old)!==String(v)){if(v===null)delete p[f];else p[f]=v;ch++}if(f in o){delete o[f];delete sv0[f]}if(WSV[k])delete WSV[k].h[f]});
   var N=r.notas||{},hn=N["INÍCIO DO SHOW"]||N["INÍCIO DO SET"]||"";if(r.notas&&!("hn" in o&&o.hn!==sv0.hn)){if((p.hn||"")!==hn){if(hn)p.hn=hn;else delete p.hn;ch++}delete o.hn;delete sv0.hn}
   var nd=N["DESPESAS"];if(nd){var d=parseNota(nd);if(d){CUD[k]={det:d,tot:num(p.desp)};iput("cud",CUD)}}
-  iput("ws",WSV);iput("ov",SAVED);var h=new Date();LIVE[k]={s:"ok",m:"✓ conferido na planilha às "+pad(h.getHours(),2)+":"+pad(h.getMinutes(),2)+(ch?" ("+ch+" campo"+(ch>1?"s":"")+" atualizado"+(ch>1?"s":"")+")":"")};
+  iput("ws",WSV);iput("ov",SAVED);var h=new Date();LIVE[k]={s:"ok",m:"conferido na planilha às "+pad(h.getHours(),2)+":"+pad(h.getMinutes(),2)+(ch?" ("+ch+" campo"+(ch>1?"s":"")+" atualizado"+(ch>1?"s":"")+")":"")};
   if(ck()===k){if(ch){buildForms();buildOpts();renderSum();renderAll();simil();calcInit()}bar()}},
  function(e){LIVE[k]={s:"er",m:"não consegui ler a planilha agora; mostrando a última sincronização"+(e&&e.err?" ("+e.err+")":"")};if(ck()===k)bar()})}
 var css3=document.createElement("style");css3.textContent='.dvlv{font-size:11px;border-radius:6px;padding:2px 8px;font-weight:600;background:#eef0ff;color:#0000b3}.dvlv.ok{background:#e6f4ea;color:#0a6b2a}.dvlv.er{background:#fce8e6;color:#b3261e}'
