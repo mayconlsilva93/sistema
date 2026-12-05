@@ -65,7 +65,7 @@ function seg(id,opts,v){return'<div class="kseg" id="'+id+'">'+opts.map(function
 function form(){var o=S,k=$("kc");
  k.innerHTML='<div class="kf">'
   +'<div class="kr"><span class="kl">Artistas</span><div class="kchips" id="ka">'+ARTS().map(function(a){return'<button type="button" data-a="'+esc(a)+'"'+(o.arts.indexOf(a)>=0?' class="on"':"")+">"+esc(a)+"</button>"}).join("")+"</div></div>"
-  +'<div class="kr"><span class="kl">Ano</span>'+seg("ky",[["auto","Pela data"],["2026","2026"],["2027","2027"]],o.y)+"</div>"
+  +'<div class="kr"><span class="kl">Ano</span>'+seg("ky",[["2026","2026"],["2027","2027"]],o.y==="auto"?String(DROMCALC.ano({dt:o.dt})):o.y)/* sem "Pela data": o ano da data do show vem marcado */+"</div>"
   +'<div class="kg"><label>Tipo<select id="kt">'+TT.map(function(t){return'<option value="'+t[0]+'"'+(t[0]===o.t?" selected":"")+">"+t[1]+"</option>"}).join("")+'</select></label>'
   +'<label>Duração (h)<input id="kd" type="number" min="0.5" step="0.5" value="'+o.d+'"></label>'
   +'<label class="kw">Cidade<input id="kci" value="'+esc(o.cid)+'" placeholder="Cidade/UF"></label>'

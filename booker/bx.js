@@ -186,7 +186,7 @@ function simil(){if(!cur)return;var r=cur_(),L=similar(r,SALL).slice(0,8);
  $("simp").querySelectorAll(".dvsi button").forEach(function(b){b.onclick=function(){var x=L[+b.dataset.i];applyFrom(x.r,(x.a===cur.a?"#"+x.p.n:x.a)+" ("+brs(x.r.dt)+")")}});sug()}
 /* ---- sugestões de preenchimento ---- */
 var FSUG=[["cid","Cidade/UF"],["cat","Categoria"],["end_local","Endereço"],["hi","Início do evento"],["hf","Fim do evento"],["ini","Início do show"],["dur","Duração"],["eq","Equipamento"],["rid","Rider de hospitalidade"],["hosp","Hospedagem"],["prod","Produção"],["cont","Contratante"],["tel","Contato"],["cach","Cachê"]];
-function sug(){var box=$("dsug");if(!box||!cur)return;var r=cur_(),L=similar(r,1);document.querySelectorAll(".dvsg").forEach(function(e){e.remove()});
+function sug(){if(window.UXSUG){document.querySelectorAll(".dvsg").forEach(function(e){e.remove()});window.UXSUG();return}var box=$("dsug");if(!box||!cur)return;var r=cur_(),L=similar(r,1);document.querySelectorAll(".dvsg").forEach(function(e){e.remove()});
  if(!L.length||!(r.loc||r.ev)){box.innerHTML="";return}var b=L[0],q=b.r,S=[];
  FSUG.forEach(function(f){var v=q[f[0]],cv=r[f[0]];if((cv===undefined||cv===null||cv===""||cv==="a definir")&&v!==undefined&&v!==null&&v!==""&&v!=="a definir")S.push([f[0],f[1],v])});
  S.forEach(function(s){var inp=$("f_"+s[0]);if(!inp)return;var c=document.createElement("button");c.type="button";c.className="dvsg";c.textContent="Sugestão: "+(s[0]==="cach"?money(s[2]):String(s[2]).split("\n")[0].slice(0,40));c.title="Da proposta de "+brs(q.dt)+(b.a!==cur.a?" · "+b.a:"");c.onclick=function(){setVal(s[0],s[0]==="cach"?num(s[2]):String(s[2]));c.remove();buildForms();bar()};inp.parentNode.appendChild(c)});
@@ -451,4 +451,6 @@ function live(){if(!cur||!WS.on||!WS.send||cur.p._pend||cur.p._gh)return;var k=c
  function(e){LIVE[k]={s:"er",m:"não consegui ler a planilha agora; mostrando a última sincronização"+(e&&e.err?" ("+e.err+")":"")};if(ck()===k)bar()})}
 var css3=document.createElement("style");css3.textContent='.dvlv{font-size:11px;border-radius:6px;padding:2px 8px;font-weight:600;background:#eef0ff;color:#0000b3}.dvlv.ok{background:#e6f4ea;color:#0a6b2a}.dvlv.er{background:#fce8e6;color:#b3261e}'
  +'.hrsw{display:block}.hrt{display:block;font-size:12px;color:var(--mu);margin-bottom:4px}.hrr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 36px;gap:6px;align-items:end;margin-bottom:6px}.hrr label{display:block;min-width:0}.hrr small{display:block;font-size:11px;color:#888;margin-bottom:1px}.hrr input{width:100%}.hrx{height:34px;padding:0;font-size:18px;line-height:1;color:#c5221f}.hrx:disabled{color:#bbb;cursor:default}.hrb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hra{border:1px dashed #FF5B1F!important;color:#a33a00;background:#FFF2EC!important;font-weight:600}';document.head.appendChild(css3);
+/* formulário otimizado (bkux.js) usa estes internos */
+window.BXUX={bar:function(){bar()},similar:function(r,a){return similar(r,a)},FSUG:FSUG,ck:function(){return ck()},allArts:function(){return allArts()}};
 })();
