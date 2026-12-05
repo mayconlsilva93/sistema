@@ -54,7 +54,8 @@ const fs=require('fs'),path=require('path');
 const CO=JSON.parse(fs.readFileSync(path.join(__dirname,'coords.json')));
 const geo=c=>{if(!c)return null;let [n,u]=c.split('/');u=u||'SC';return CO[nz(n).trim()+'/'+u]||null};
 // agenda pública
-const agenda={gerado:today.toISOString().slice(0,10),dias:out.map(d=>({d:d.d,shows:d.shows.map(s=>({...s,g:geo(cap(s.ci))}))}))};
+const pas=[...new Set(ALL.filter(s=>SLUG[s[1]]&&s[14]===I0&&s[0]<D0&&!/OMITIR NA AGENDA/i.test(s[2])).map(iso))].sort();
+const agenda={gerado:today.toISOString().slice(0,10),pas,dias:out.map(d=>({d:d.d,shows:d.shows.map(s=>({...s,g:geo(cap(s.ci))}))}))};
 function cap(ci){const [n,u]=ci.split('/');return n.toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase())+'/'+(u||'SC')}
 // próximas edições das labels
 const lab=ALL.filter(r=>(r[14]>I0||(r[14]===I0&&r[0]>=D0))&&/desordem|boiler/i.test((r[2]||'')+' '+(r[21]||''))).sort((a,b)=>a[14]-b[14]||a[0]-b[0]);
