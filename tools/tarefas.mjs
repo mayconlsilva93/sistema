@@ -1,7 +1,7 @@
 // DROM · Tarefas (push). Roda na Action notify.yml a cada 10 min, separado do notify.mjs (falha aqui não afeta as outras notificações).
 // Tarefas criadas no Hub ficam no Apps Script (app "tarefas"); "Já enviei" em "tarok". Estado dos envios: tools/tarst.json.
 // Lembretes (padrão, editável por tarefa no Hub): push quando a tarefa é criada; push às rem.h (9h) no dia do prazo e nos dias de atraso (até 3);
-// de hora em hora nas rem.f (2) horas finais e depois de vencer (8h–22h, até 24 h após o prazo).
+// de hora em hora nas rem.f (2) horas finais; depois de vencer, de hora em hora (8h–22h) até ser feita ou encerrada (1 push por tarefa/artista/hora: ST.s[..].hk).
 // Reunião (k "rn"): sem push ao criar; push só 1 h antes, 30 min antes e no início (cada um uma vez: ST.s[..].m); some quando termina (due + dur min).
 // Custos do mês: só se cfg.custos (chave no Hub, desligada por padrão).
 // Uso: DROM_PIN=x node tools/tarefas.mjs   (DRY=1 só mostra)
@@ -36,7 +36,7 @@ const J=[];
 for(const t of cur.T||[]){if(t.x)continue;if(t.k==="rn"&&now>=t.due+(t.dur||90)*6e4)continue;/* reunião encerrada */for(const f of t.to||[])if(APPS.includes(f)&&!(t.xf||[]).includes(f))J.push({t,f})}/* xf: encerrada só para esses artistas */
 if(cur.cfg&&cur.cfg.custos){const n=new Date(),m=(n.getFullYear()-B)*12+n.getMonth()+1;
   for(const f of APPS){try{const D=JSON.parse(fs.readFileSync(path.join(f,"d.json"))),S=dec(keyOf(f),D.iv,D.ct).S||[];
-    for(const mi of [m-1,m]){const c=cmT(S,mi);if(!c||now<c.cr||now>c.due+3*24*H)continue;
+    for(const mi of [m-2,m-1,m]){const c=cmT(S,mi);if(!c||now<c.cr)continue;/* vencida: segue até os custos serem lançados */
       if(ST.cmx.includes("cm-"+mi+"|"+f))continue;/* já encerrada: não volta mesmo que a lista mude depois */
       J.push({f,t:{id:"cm-"+mi,k:"cm",ev:"",tx:"Shows de "+c.mn+" finalizados! Você deve informar os custos até "+fdt(c.due)+" dentro do aplicativo ou em seu grupo financeiro.\nShows: "+c.L.map(s=>String(s[0]).padStart(2,"0")+"/"+String((s[19]-1)%12+1).padStart(2,"0")+" "+(s[1]&&s[2]&&s[1]!==s[2]?s[1]+" ("+s[2]+")":(s[1]||s[2]||""))).join("; "),due:c.due,rem:{h:9,f:2},cr:c.cr}})}}catch(e){}}}
 const out={}; // f -> [msg]
@@ -47,15 +47,16 @@ for(const {t,f} of J){if(t.k==="rn"){const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{}
    if(i===2&&now>t.due+20*6e4)continue;/* início já passou há muito: não avisa */
    const b=(t.ti||"Reunião")+"\n"+rnW(t)+"\n"+(t.ln?t.ln.replace(/^https?:\/\//,""):"Presencial: "+(t.loc||""));
    (out[f]=out[f]||[]).push({t:RS[i][1],b:b.length>230?b.slice(0,227)+"…":b,tag:"rn-"+t.id,keep:1,f});continue}
-  if(done(t.id,f))continue;const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{},r=t.rem||{},ph=!("h" in r)||r.h===undefined?9:r.h,fh=!("f" in r)||r.f===undefined?2:r.f/* null = campo em branco no Hub = esse lembrete não é enviado */,hr=new Date().getHours();let why=null;
+  if(done(t.id,f))continue;const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{},r=t.rem||{},ph=!("h" in r)||r.h===undefined?9:r.h,fh=!("f" in r)||r.f===undefined?2:r.f/* null = campo em branco no Hub = esse lembrete não é enviado */,hr=new Date(now).getHours(),hk=dk(now)+"T"+hr;let why=null;
   if((t.ed||0)!==(s.e||0)){s.e=t.ed||0;if(s.n){s.n=0;s.u=1;delete s.h;delete s.d}}/* editada no Hub: push com a versão nova e lembretes recalculados */
   if(!s.n){if(now>=(t.cr||0))why="nova"}
-  else if(fh!==null&&now>=t.due-fh*H&&now<=t.due+24*H&&hr>=8&&hr<=22&&now-(s.h||0)>=55*60e3&&now-(s.n||0)>=55*60e3)why="hora";
-  else if(ph!==null&&hr>=ph&&dk(now)!==s.d&&now>=new Date(new Date(t.due).setHours(0,0,0,0)).getTime()&&now<=t.due+3*24*H&&now-(s.h||0)>=55*60e3)why="dia";
+  else if(now>t.due){if(hr>=8&&hr<=22&&s.hk!==hk&&hk!==s.nk)why="hora"}/* vencida: 1 push por hora cheia (8h–21h59), sem fim, até feita/encerrada */
+  else if(fh!==null&&now>=t.due-fh*H&&hr>=8&&hr<=22&&s.hk!==hk&&hk!==s.nk&&now-(s.n||0)>=55*60e3)why="hora";
+  else if(ph!==null&&hr>=ph&&hr<=22&&dk(now)!==s.d&&now>=new Date(new Date(t.due).setHours(0,0,0,0)).getTime()&&s.hk!==hk&&hk!==s.nk)why="dia";
   if(!why)continue;
   const late=now>t.due,b=(late?"Prazo vencido: ":"Prazo: ")+fdt(t.due)+"\n"+t.tx;
   (out[f]=out[f]||[]).push({t:(why==="nova"&&s.u?"Atualizada: ":"")+lb(t),b:b.length>230?b.slice(0,227)+"…":b,tag:"tar-"+t.id,keep:1,f});
-  if(why==="nova"){s.n=now;delete s.u}else s.h=now;s.d=dk(now)}
+  if(why==="nova"){s.n=now;s.nk=hk;delete s.u}else s.h=now;s.hk=hk;s.d=dk(now)}
 /* "Já enviei" → aviso no Hub */
 const hubOk=[];for(const x of OK){const k=x.id+"|"+x.f;if(ST.ok.includes(k))continue;ST.ok.push(k);const t=(cur.T||[]).find(y=>y.id===x.id)||(String(x.id).startsWith("cm-")?{k:"cm",ev:""}:null);if(t&&APPS.includes(x.f))hubOk.push({f:x.f,m:{t:lb(t)+" ✓",b:"Enviado",tag:"tar-"+x.id}})}
 {const ks=new Set(OK.map(x=>x.id+"|"+x.f));ST.ok=ST.ok.filter(k=>ks.has(k))}/* sem corte por tamanho: um "Já enviei" antigo que saísse da lista voltaria a ser avisado no Hub */
