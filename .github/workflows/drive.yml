@@ -24,7 +24,7 @@ jobs:
           DRIVE_URL: ${{ secrets.DRIVE_URL }}
           DRIVE_KEY: ${{ secrets.DRIVE_KEY }}
       - name: tabela de cachês (planilha -> tables/params.json)
-        run: python3 tools/tabela/sync.py || echo "tabela: falhou, mantém a anterior"
+        run: 'python3 tools/tabela/sync.py || echo "tabela falhou, mantém a anterior"'
         env:
           DROM_BKK: ${{ secrets.DROM_BKK }}
           DRIVE_URL: ${{ secrets.DRIVE_URL }}
