@@ -62,11 +62,13 @@ function r10(v){return Math.round(v/10)*10}
 var TM=[["","Padrão"],["car","Carro"],["uber","Uber/99"],["bus","Ônibus"],["air","Avião"]];
 function mini(a,o){var A=P.art[a]||{};return(o.d>=2||o.t==="uni"||o.t==="unip")?(A.min2||A.min||0):(A.min||0)}
 /* ---- um artista: tabela (deslocamento padrão incluso) + diferença do meio/quem paga + hotel pago pelo artista + equipamento + custo de equipe − desconto ---- */
-function one(a,o,C){var y=+o.y,x=DROMCALC.calc(P,{a:a,t:o.t,km:o.km||0,d:o.d,esp:o.esp,dt:y+"-06-01",loc:o.loc});
+/* 600 a 1100 km: o vendedor escolhe (Carro/Ônibus = tabela rodoviária; Avião = regra do avião); acima de 1100 km só avião */
+function band(km){return km>=(P.r.aviao_km||600)&&km<=(P.r.aviao_km_max||1100)}
+function one(a,o,C){var y=+o.y,x=DROMCALC.calc(P,{a:a,t:o.t,km:o.km||0,d:o.d,esp:o.esp,dt:y+"-06-01",loc:o.loc,air:o.tm==="air"});
  if(x.v==null)return{a:a,err:x.nt.join(" · ")};
  var km=o.km||0,gf=km<=40,air=!gf&&o.tm==="air",ppl=1+Math.max(0,o.eqp),tb=y===2027?x.v27:x.v26,
-  def=trM(a,km,km>=(P.r.aviao_km||600)?"air":""),tr;
- if(km>=(P.r.aviao_km||600))def={v:CF.terr,m:"avião (passagem do contratante) + R$ 150 terrestre"};
+  def=trM(a,km,""),tr;
+ if(x.modo==="aviao")def={v:CF.terr,m:"avião (passagem do contratante) + R$ 150 terrestre"};
  if(air)tr={v:CF.terr+(o.tp==="a"?o.pass:0),m:"avião: "+(o.tp==="a"&&o.pass?"passagem no cachê ("+brl(o.pass)+")":"passagem do contratante")+" + R$ 150 terrestre"};
  else if(C.share!=null)tr={v:C.share,m:"logística dividida ("+C.shm+")"};
  else tr=trM(a,km,o.tm);
@@ -114,7 +116,7 @@ function form(){var o=S,k=$("kc");
   +'</div><div id="kout"></div>';
  var SG={ky:"y",ktm:"tm",ktp:"tp",khs:"hs",khp:"hp",keq:"eqc"};
  k.querySelectorAll(".kseg").forEach(function(g){g.onclick=function(e){var b=e.target.closest("button");if(!b)return;var v=b.dataset.v,f=SG[g.id];if(!f)return;
-  if(f==="hs"){S.hs=v==="1";S.hsm=1}else S[f]=v;if(f==="tm"){S.tmm=1;if(!S.tpm)S.tp=v==="air"?"c":"a"}if(f==="tp")S.tpm=1;if(f==="hp")S.hsm=1;if(f==="eqc")S.eqm=1;
+  if(f==="hs"){S.hs=v==="1";S.hsm=1}else S[f]=v;if(f==="tm"){S.tmm=v===""&&band(S.km||0)?0:1;if(!S.tpm)S.tp=v==="air"?"c":"a"}if(f==="tp")S.tpm=1;if(f==="hp")S.hsm=1;if(f==="eqc")S.eqm=1;
   g.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});run()}});
  $("ka").onclick=function(e){var b=e.target.closest("button");if(!b)return;var a=b.dataset.a,i=S.arts.indexOf(a);if(i>=0){if(S.arts.length>1)S.arts.splice(i,1)}else S.arts.push(a);form();dist()};
  $("kpf").onclick=function(){var r=(typeof cur_==="function"&&cur_())||LAST;if(r){LAST=r;init(r,LA,1)}};
@@ -130,7 +132,7 @@ function form2(){run()}
 function hint(){var e=$("ksrc");if(e)e.textContent=S.km==null?"Cidade sem km na tabela: informe o km.":"km "+S.src+(S.arts.length>1||!isFln(home(S.arts[0]))?" · origem: "+home(S.arts[0]).split("/")[0]:"")}
 /* padrões pela distância (como no estudo): hotel a partir de 200 km pago pelo contratante; avião a partir de aviao_km; nada que o usuário ou a proposta tenham definido é trocado */
 function auto(){var km=S.km||0;if(!S.hsm){S.hs=km>=200;S.hp="c"}
- if(!S.tmm){if(km>=(P.r.aviao_km||600)){S.tm="air";if(!S.tpm)S.tp="c"}else if(S.tm==="air"){S.tm="";if(!S.tpm)S.tp="a"}}
+ if(!S.tmm){if(km>(P.r.aviao_km_max||1100)){S.tm="air";if(!S.tpm)S.tp="c"}else if(S.tm==="air"){S.tm="";if(!S.tpm)S.tp="a"}}
  if(!S.eqpm&&S.eqp0==null)S.eqp=S.hs&&S.tm!=="bus"&&S.tm!=="air"?1:0}
 function dist(){if(S.kmm){auto();form();run();return}var t=++S.tk;$("ksrc").textContent="Calculando distância…";
  kmFor(S.arts[0],S.cid).then(function(r){if(t!==S.tk)return;S.km=r.km;S.src=r.src;auto();form();run()})}
@@ -153,6 +155,7 @@ function run(){var o=S,out=$("kout");if(!out)return;var km=o.km||0,gf=km<=40,L=o
   sm.push(own?"Equipamento: usam o de quem tem equipamento próprio, sem aluguel.":"Equipamento: um aluguel dividido entre todos.")}
  if(o.dsc&&!o.dvu){var b=L.map(function(a){return one(a,Object.assign({},o,{dsc:false}),C)}).filter(function(r){return!r.err}),av=b.reduce(function(s,r){return s+r.ideal},0)/(b.length||1);
   o.dv=gf?50:Math.max(50,r50(av*.07));C.dv=o.dv;var dv=$("kdv");if(dv)dv.value=o.dv}
+ if(band(km)&&!o.tmm&&o.tm!=="air"){cmp(o,C,L,out);return}
  var R=L.map(function(a){return one(a,o,C)});
  var h=R.map(function(r){if(r.err)return'<div class="kcard"><b>'+esc(r.a)+"</b><p class=\"kmu\">"+esc(r.err)+"</p></div>";
   return'<div class="kcard">'+(L.length>1?'<div class="knm">'+esc(r.a)+"</div>":"")
@@ -178,6 +181,7 @@ var CSS=document.createElement("style");CSS.textContent=
  +".kg input,.kg select{height:34px;border:1.5px solid #e6e6e6;border-radius:8px;padding:0 8px;font:500 14px/1 inherit;min-width:0;width:100%;box-sizing:border-box;background:#fff}.kg input:focus,.kg select:focus{outline:0;border-color:#FF5B1F}"
  +".kcard{border:1.5px solid #ffd2bf;border-radius:12px;padding:10px 12px;margin:10px 0 0;background:#fff}.knm{font-weight:800;font-size:14px;margin:0 0 4px}"
  +".kbig{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.kbig small{display:block;font-size:11.5px;color:#6b6b6b;font-weight:700}.kbig b{font-size:24px;font-weight:800;color:#0a0a0a;white-space:nowrap}"
+ +".kcmp{display:grid;grid-template-columns:minmax(70px,.8fr) 1fr 1fr;gap:8px;align-items:start;margin:6px 0}.kop{display:flex;flex-direction:column;gap:2px}.kop b{font-size:18px}.kap{justify-content:center;font-size:12px;padding:0 8px}"
  +".kins{height:34px;border-radius:17px;border:0;background:#FF5B1F;color:#0a0a0a;font:700 13px/1 inherit;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center}"
  +".ktr{display:flex;flex-direction:column;gap:2px;margin:6px 0 2px;font-size:12.5px}.ktr i{font-style:normal;color:#6b6b6b;font-size:11.5px}.ktr b{white-space:nowrap}"
  +".ksec{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#c2410c;margin:10px 0 2px}.kl2{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-size:12.5px}.kl2 b{white-space:nowrap;font-weight:600}"
@@ -192,6 +196,16 @@ CSS.textContent+=
  +".ksm{background:#fff6f2;border-radius:8px;padding:6px 8px}#keqh:empty{display:none}";
 /* ---- pré-preenchimento pela proposta (tudo continua editável) ---- */
 function hm(s){var m=/^(\d{1,2}):(\d{2})/.exec(String(s||"").trim());return m?+m[1]*60+ +m[2]:null}
+/* 600 a 1100 km sem escolha: as duas opções lado a lado; o vendedor aplica uma */
+function cmp(o,C,L,out){var ot={tm:"",tp:o.tpm?o.tp:"a"},oa={tm:"air",tp:o.tpm?o.tp:"c"},
+  R=L.map(function(a){return{a:a,t:one(a,Object.assign({},o,ot),C),v:one(a,Object.assign({},o,oa),C)}}),
+  col=function(r,n,k){return'<div class="kop"><small>'+n+"</small>"+(r.err?'<p class="kmu">'+esc(r.err)+"</p>":"<b>"+brl(r.ideal)+'</b><span class="kmu">'+esc(r.tr.m)+"</span>")+"</div>"},
+  tot=function(f){return R.reduce(function(s,r){return s+(r[f].ideal||0)},0)};
+ out.innerHTML='<p class="kmu ksm">Entre '+(P.r.aviao_km||600)+" e "+(P.r.aviao_km_max||1100)+" km quem escolhe o transporte é o vendedor. Carro/Ônibus usa a tabela rodoviária; Avião, a regra do avião.</p>"
+  +'<div class="kcard"><div class="kcmp"><div></div><button type="button" class="kins kap" data-m="">Aplicar Carro/Ônibus</button><button type="button" class="kins kap" data-m="air">Aplicar Avião</button></div>'
+  +R.map(function(r){return'<div class="kcmp"><div class="knm">'+esc(r.a)+"</div>"+col(r.t,"Carro/Ônibus")+col(r.v,"Avião")+"</div>"}).join("")
+  +(R.length>1?'<div class="kcmp"><div class="knm">Pacote</div><div class="kop"><b>'+brl(tot("t"))+'</b></div><div class="kop"><b>'+brl(tot("v"))+"</b></div></div>":"")+"</div>";
+ out.querySelectorAll(".kap").forEach(function(b){b.onclick=function(){var m=b.dataset.m;S.tm=m;S.tmm=1;if(!S.tpm)S.tp=m==="air"?"c":"a";if(!S.eqpm&&S.eqp0==null)S.eqp=S.hs&&m!=="air"?1:0;run()}})}
 function durOf(r){var d=hrs(r.dur);if(d)return{v:d,s:"duração"};
  var m=/hor[áa]rios?\s*:\s*([^\n]+)/i.exec(String(r.hn||"")+"\n"+String(r.obs||""));if(m){var t=0;m[1].replace(/(\d{1,2}):(\d{2})\s*(?:às|as|a|-|–)\s*(\d{1,2}):(\d{2})/g,function(_,a,b,c,e){var x=+a*60+ +b,y=+c*60+ +e;if(y<=x)y+=1440;t+=y-x});if(t)return{v:Math.round(t/30)/2,s:"sets"}}
  var i=hm(r.ini),f=hm(r.hf);if(i!=null&&f!=null){var x=f-i;if(x<=0)x+=1440;if(x>0&&x<=720)return{v:Math.max(.5,Math.round(x/30)/2),s:"início do show → fim"}}return null}
