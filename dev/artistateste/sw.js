@@ -1,5 +1,5 @@
 /* DROM · DEV Artista Teste — cache offline + notificações push */
-var C="drom-artistateste-v19";
+var C="drom-artistateste-v20";
 self.addEventListener("install",e=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;
