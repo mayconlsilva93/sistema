@@ -15,6 +15,8 @@ function ano(o){var s=String(o.dt||o.dprop||"");return/^\d{4}/.test(s)&&+s.slice
 function fixa(P,loc){var l=nrm(loc);for(var i=0;i<(P.r.casa_fixa||[]).length;i++){var c=P.r.casa_fixa[i];if(c[0]&&l.indexOf(nrm(c[0]))>=0)return c[1]||0}return 0}
 function g(P,k,a){var x=P.t26[k];return x&&x[a]!=null?x[a]:null}
 function cadu(a){return a==="Cadu Vieira"}
+/* Cadu 2027: R$/h tocando por tipo (cadu_2027_hora_<tipo>; sem a chave, o valor antigo particular / formatura-casamento) */
+function hc27(R,t){var k=R["cadu_2027_hora_"+t];return k!=null?k:(t==="particular"?R.cadu_2027_hora_particular:R.cadu_2027_hora_form_cas)}
 /* ---- 2026, Grande Floripa, sem espera ---- */
 function gf26(P,a,t,d,loc){
  if(cadu(a)&&SOC[t]){var R=P.r,h=R.cadu_2026_hora_tocando;
@@ -45,7 +47,7 @@ function raw26(P,a,t,km,d,loc){var base=gf26(P,a,t,d,loc);if(km<=P.r.gf_km)retur
 /* ---- 2027 bruto ---- */
 function up27(P,a){var x=P.t27.b1&&P.t27.b1[a],y=g(P,"b1",a);return x&&y?Math.max(1,x/y):1}
 function raw27(P,a,t,km,d,loc){var R=P.r,T=P.t27,i=function(k){return T[k]&&T[k][a]!=null?T[k][a]:null},v=null;
- if(cadu(a)&&SOC[t])v=(t==="particular"?R.cadu_2027_hora_particular:R.cadu_2027_hora_form_cas)*Math.max(d,R.cadu_2027_min_h);
+ if(cadu(a)&&SOC[t])v=hc27(R,t)*Math.max(d,R.cadu_2027_min_h);
  else if(km<=R.gf_km){var N=fixa(P,loc),de=N?Math.max(1,d-(N-1)):d;
   if(t==="balada"&&i("b1")!=null)v=i("b1")*mult(P,"mult_balada",de);
   else if((t==="uni"||t==="unip")&&i(t)!=null)v=i(t)*mult(P,"mult_balada",de);
@@ -69,13 +71,14 @@ function calc(P,o){var a=o.a,t=SOC[o.t]||o.t==="uni"||o.t==="unip"||o.t==="balad
  var v26=st(c26),v27=Math.max(st(c27),v26);
  var y=ano(o),modo=km<=R.gf_km?"gf":km>=R.aviao_km?"aviao":(P.art[a]&&P.art[a].transp)||"carro";
  nt.push(y===2027?"Tabela 2027 (nunca abaixo de 2026)":"Tabela 2026");nt.push("ano pela data do show");
- if(cadu(a)&&SOC[t])nt.push("Por hora: R$ "+(y===2027?(t==="particular"?R.cadu_2027_hora_particular:R.cadu_2027_hora_form_cas):R.cadu_2026_hora_tocando)+"/h tocando + R$ "+R["cadu_"+y+"_hora_espera"]+"/h de espera");
+ if(cadu(a)&&SOC[t])nt.push("Por hora: R$ "+(y===2027?hc27(R,t):R.cadu_2026_hora_tocando)+"/h tocando + R$ "+R["cadu_"+y+"_hora_espera"]+"/h de espera");
  if(fixa(P,o.loc))nt.push("Casa com valor fixo até "+fixa(P,o.loc)+"h");
  nt.push(modo==="aviao"?"Avião (a partir de "+R.aviao_km+" km)":modo==="gf"?"Grande Floripa":modo==="carro"?"Carro próprio":"Motorista / Uber");
  return{v:y===2027?v27:v26,ano:y,modo:modo,v26:v26,v27:v27,t:t,nt:nt}}
-function km(P,cid){var c=String(cid||"").split("/")[0].trim(),n=nrm(c);for(var k in P.cidades)if(nrm(k)===n||nrm(k.split("/")[0])===n)return P.cidades[k][0];return null}
+function km(P,cid){var c=String(cid||"").split("/")[0].trim(),n=nrm(c);if(!n)return null;var K=P.km_fln||{};for(var j in K)if(nrm(j.split("/")[0])===n)return K[j];/* rodoviária (mesma do Painel: dk.json + dist.json/OSRM) */
+ for(var k in P.cidades)if(nrm(k)===n||nrm(k.split("/")[0])===n)return P.cidades[k][0];return null}
 async function load(key,base){var j=await (await fetch((base||"")+"tables/params.json",{cache:"no-store"})).json(),b=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})};
  var t=await crypto.subtle.decrypt({name:"AES-GCM",iv:b(j.iv)},key,b(j.ct));var P=JSON.parse(new TextDecoder().decode(t));P.up=j.up||"";return P}
-var API={calc:calc,km:km,tipo:tipo,ano:ano,load:load,_raw26:raw26,_raw27:raw27};
+var API={calc:calc,km:km,hc27:hc27,tipo:tipo,ano:ano,load:load,_raw26:raw26,_raw27:raw27};
 if(typeof module!=="undefined"&&module.exports)module.exports=API;else root.DROMCALC=API;
 })(typeof window!=="undefined"?window:this);

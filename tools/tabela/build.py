@@ -53,9 +53,33 @@ def build(raw):
     P['ex']={}
     for r in T.get('ex_artistas',[])[2:]:
         if r and len(r)>2 and num(r[2]) is not None:P['ex'].setdefault(str(r[0]).strip(),{})[str(r[1]).strip()]=num(r[2])
+    return extra(P)
+# padrões que a planilha ainda não tem (a planilha manda: se a linha existir em regras_calc, vale a dela)
+DEF_R={'cadu_2027_hora_particular':350,'cadu_2027_hora_casamento':400,'cadu_2027_hora_formatura':450,'cadu_2027_hora_espera':50}
+def extra(P):
+    R=P.setdefault('r',{})
+    if 'cadu_2027_hora_particular' in R and 'cadu_2027_hora_casamento' not in R and R.get('cadu_2027_hora_particular')==400:R['cadu_2027_hora_particular']=350  # 05/12: tabela por tipo (particular 350, casamento 400, formatura 450)
+    for k,v in DEF_R.items():R.setdefault(k,v)
+    P['km_fln']=kmfln()
     return P
+def kmfln():
+    """distâncias rodoviárias de Florianópolis = as do Painel (estado: dk.json + dist.json/OSRM)."""
+    try:
+        import hashlib,gzip
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));b=open(R+'/tools/sync/state.enc','rb').read()
+        K=hashlib.sha256(('drom-state:'+os.environ['DROM_BKK'].strip()).encode()).digest();X=json.loads(gzip.decompress(AESGCM(K).decrypt(b[:12],b[12:],None)))
+        o={k:v for k,v in json.loads(X.get('dk.json','{}')).items() if isinstance(v,(int,float))}
+        for k,v in json.loads(X.get('dist.json','{}')).items():
+            if v and v.get('km') is not None:o.setdefault(k,v['km'])
+        return o
+    except Exception as e:print('km_fln: sem estado (%s)'%e);return {}
 if __name__=='__main__':
-    raw=json.load(open(sys.argv[1],encoding='utf8'));P=build(raw)
+    if sys.argv[1]=='--refresh':   # reaplica extra() no params.json atual (sem a planilha)
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        o=json.load(open(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/tables/params.json'))
+        P=extra(json.loads(AESGCM(base64.b64decode(os.environ['DROM_BKK'])).decrypt(base64.b64decode(o['iv']),base64.b64decode(o['ct']),None)))
+    else:raw=json.load(open(sys.argv[1],encoding='utf8'));P=build(raw)
     if '--plain' in sys.argv:json.dump(P,open(sys.argv[sys.argv.index('--plain')+1],'w'),ensure_ascii=False,indent=0)
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     k=base64.b64decode(os.environ['DROM_BKK']);R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
