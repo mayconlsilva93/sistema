@@ -50,8 +50,8 @@ for(const {t,f} of J){if(t.k==="rn"){const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{}
   if(done(t.id,f))continue;const sk=t.id+"|"+f,s=ST.s[sk]=ST.s[sk]||{},r=t.rem||{},ph=!("h" in r)||r.h===undefined?9:r.h,fh=!("f" in r)||r.f===undefined?2:r.f/* null = campo em branco no Hub = esse lembrete não é enviado */,hr=new Date(now).getHours(),hk=dk(now)+"T"+hr;let why=null;
   if((t.ed||0)!==(s.e||0)){s.e=t.ed||0;if(s.n){s.n=0;s.u=1;delete s.h;delete s.d}}/* editada no Hub: push com a versão nova e lembretes recalculados */
   if(!s.n){if(now>=(t.cr||0))why="nova"}
-  else if(now>t.due){if(hr>=8&&hr<=22&&s.hk!==hk&&hk!==s.nk)why="hora"}/* vencida: 1 push por hora cheia (8h–21h59), sem fim, até feita/encerrada */
-  else if(fh!==null&&now>=t.due-fh*H&&hr>=8&&hr<=22&&s.hk!==hk&&hk!==s.nk&&now-(s.n||0)>=55*60e3)why="hora";
+  else if(now>t.due){if(hr>=8&&hr<=23&&s.hk!==hk&&hk!==s.nk)why="hora"}/* vencida: 1 push por hora cheia (8h–23h59, até meia-noite), sem fim, até feita/encerrada */
+  else if(fh!==null&&now>=t.due-fh*H&&hr>=8&&hr<=23&&s.hk!==hk&&hk!==s.nk&&now-(s.n||0)>=55*60e3)why="hora";
   else if(ph!==null&&hr>=ph&&hr<=22&&dk(now)!==s.d&&now>=new Date(new Date(t.due).setHours(0,0,0,0)).getTime()&&s.hk!==hk&&hk!==s.nk)why="dia";
   if(!why)continue;
   const late=now>t.due,b=(late?"Prazo vencido: ":"Prazo: ")+fdt(t.due)+"\n"+t.tx;
