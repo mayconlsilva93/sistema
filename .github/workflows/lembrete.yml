@@ -40,7 +40,7 @@ jobs:
         if: always()
         run: |
           E=$(node -e 'const fs=require("fs");let m=0;for(const f of process.argv.slice(1)){try{m=Math.max(m,JSON.parse(fs.readFileSync(f)).e||0)}catch(e){}}console.log(m)' */lem.json dev/*/lem.json)
-          W=$(( (E - $(date +%3N)) / 1000 - 1800 )); echo "espera ${W}s"; if [ "$W" -gt 0 ]; then sleep "$W"; fi
+          W=$(( (E - $(date +%s%3N)) / 1000 - 1800 )); [ "$W" -gt 10800 ] && W=10800; echo "espera ${W}s"; if [ "$W" -gt 0 ]; then sleep "$W"; fi
           gh workflow run lembrete.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
