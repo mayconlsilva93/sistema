@@ -81,5 +81,6 @@ const tot=y12.length;
 const stats={labels,gerado:agenda.gerado,shows:done.length,cidades:cit.length,estados:uf.size,pontos:pts,semCoord:cit.filter(c=>!geo(c.includes('/')?c:c+'/SC')),artistas:per,topc,topv,pizza:{pub:+(cat.pub/tot*100).toFixed(1),uni:+(cat.uni/tot*100).toFixed(1),soc:+(cat.soc/tot*100).toFixed(1),n:tot},prox};
 fs.mkdirSync(OUT,{recursive:true});
 fs.writeFileSync(path.join(OUT,'agenda.json'),JSON.stringify(agenda));
+stats.ord=SLUG.map((s,i)=>[s,REV[Y+'|'+i]||0]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
 fs.writeFileSync(path.join(OUT,'stats.json'),JSON.stringify(stats));
 console.log('agenda',out.length,'dias',out.reduce((a,d)=>a+d.shows.length,0),'| realizados',done.length,'cidades',cit.length,'UF',[...uf],'sem coord',stats.semCoord,'pizza',stats.pizza,'prox',prox);
