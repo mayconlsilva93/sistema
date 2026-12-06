@@ -5,7 +5,7 @@ on:
     workflows: ["DROM · Planilha → apps"]
     types: [completed]
   schedule:
-    - cron: "7 3 * * *"   # 00:07 em Brasília (a agenda muda com o dia)
+    - cron: "7 * * * *"   # de hora em hora (virada do dia e liberação dos shows novos após 12h)
 permissions:
   contents: write
 concurrency: {group: site, cancel-in-progress: false}

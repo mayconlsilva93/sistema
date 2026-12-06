@@ -47,7 +47,7 @@ orderT(rows).forEach(s=>{const k=s[14]*100+s[0];let Dd=days.find(x=>x.k===k);if(
  let G=Dd.g.find(x=>x.key===ev+"|"+ci);if(!G)Dd.g.push(G={key:ev+"|"+ci,ev,ci,a:[],gr,pv:!!pv,soc:"PFCAW".includes(s[16]||""),uni:s[16]==="U",own:/drom/i.test(s[21]||"")||s[18]==="DROM"});
  if(!G.a.includes(s[1]))G.a.push(s[1])});
 const iso=s=>{const y=yr(s),m=(s[14]-1)%12+1;return`${y}-${String(m).padStart(2,"0")}-${String(s[0]).padStart(2,"0")}`};
-const out=days.map(Dd=>{const y=yr(Dd.s);Dd.g.forEach(x=>x.a.sort((p,q)=>(REV[y+'|'+q]||0)-(REV[y+'|'+p]||0)));
+const out=days.map(Dd=>{const y=yr(Dd.s);Dd.g.forEach(x=>x.a.sort((p,q)=>(COM[y+'|'+q]||0)-(COM[y+'|'+p]||0)));
  const g=Dd.g.filter(x=>!x.gr&&!x.pv).concat(Dd.g.filter(x=>x.gr&&!x.pv),Dd.g.filter(x=>x.pv));
  return{d:iso(Dd.s),shows:g.map(x=>({a:x.a.map(i=>SLUG[i]),ev:x.ev,ci:x.ci.toUpperCase(),priv:x.pv,soc:x.soc||undefined,uni:x.uni||undefined}))}});
 const fs=require('fs'),path=require('path');
@@ -55,6 +55,11 @@ const CO=JSON.parse(fs.readFileSync(path.join(__dirname,'coords.json')));
 const geo=c=>{if(!c)return null;let [n,u]=c.split('/');u=u||'SC';return CO[nz(n).trim()+'/'+u]||null};
 // agenda pública
 const pas=[...new Set(ALL.filter(s=>SLUG[s[1]]&&s[14]===I0&&s[0]<D0&&!/OMITIR NA AGENDA/i.test(s[2])).map(iso))].sort();
+// novos shows só entram na agenda pública 12h depois de aparecerem na planilha (seen.json guarda a 1ª vez que cada artista+evento foi visto)
+const SF=path.join(OUT,'seen.json'),NOW=Date.now();let SEEN=null;try{SEEN=JSON.parse(fs.readFileSync(SF,'utf8'))}catch(e){}
+const boot=!SEEN;SEEN=SEEN||{};const hk=(d,s,a)=>require('crypto').createHash('sha1').update(d+'|'+s.ev+'|'+s.ci+'|'+a).digest('hex').slice(0,12);const NS={};
+out.forEach(d=>d.shows.forEach(s=>{s.a=s.a.filter(a=>{const k=hk(d.d,s,a);NS[k]=SEEN[k]??(boot?0:NOW);return NOW-NS[k]>=12*3600e3})}));
+out.forEach(d=>d.shows=d.shows.filter(s=>s.a.length));fs.writeFileSync(SF,JSON.stringify(NS));
 const agenda={gerado:today.toISOString().slice(0,10),pas,dias:out.map(d=>({d:d.d,shows:d.shows.map(s=>({...s,g:geo(cap(s.ci))}))}))};
 function cap(ci){const [n,u]=ci.split('/');return n.toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase())+'/'+(u||'SC')}
 // próximas edições das labels
