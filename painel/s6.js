@@ -13,7 +13,7 @@ var FIX=[[/santos anjos/,"Formatura Colégio dos Santos Anjos - JSG"],[/unisul -
  [/^cervejada bulls medicina joacaba/,"Cervejada Bulls Medicina - Velvet Music Bar"],[/^pre evento direito ufpr/,"Pré Evento Direito UFPR"],
  [/^noite de gala medicina ufsc/,"Noite de Gala Med UFSC - Alameda Casa Rosa"],[/^corporativo/,"Evento Corporativo"],
  [/^venus - baile das deusas/,"Vênus Baile - Graffi House"],[/levorsse/,"Formatura Colégio Levorsse - Millennium Convention"],
- [/medicina uniplac/,"Formatura Medicina Uniplac"],[/^ibiza$/,"Ibiza Floripa"]];
+ [/medicina uniplac/,"Formatura Medicina Uniplac - Centroserra"],[/^ibiza$/,"Ibiza Floripa"]];
 // ajustes por data/artista (AAAA-MM-DD|índice do artista)
 var DIA={"2026-11-23|7":"Risco Zero Estudantil","2026-11-24|7":"Risco Zero Estudantil"};
 var LOC={"angra bar & restaurante":"Angra Bar","vegas bar universitario":"Vegas Bar","millennium convention center (ascade)":"Millennium Convention","secret floripa":"Secret"};
