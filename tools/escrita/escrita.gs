@@ -79,7 +79,8 @@ function Sheet(sid){
 /* ---------------- operações ---------------- */
 function opCustos(S,p){
   var r=S.row(p.n),cD=S.col('DESPESAS');
-  if(nh(S.get(r,'STATUS COMISSÃO'))==='PAGO')throw new Error('comissão já paga: custos bloqueados no app (edite direto na planilha)');
+  var cm=S.has('COMISSÃO')?parseFloat(String(S.get(r,'COMISSÃO')).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'))||0:1;   /* comissão zero: "Pago" automático, não bloqueia */
+  if(cm>0&&nh(S.get(r,'STATUS COMISSÃO'))==='PAGO')throw new Error('comissão já paga: custos bloqueados no app (edite direto na planilha)');
   var L=[];Object.keys(p.det||{}).forEach(function(k){var v=+p.det[k];if(v>0)L.push(String(k).slice(0,60)+': '+brl(v))});
   L.push('Lançado pelo app em '+agora());
   var c=S.sh.getRange(r,cD);c.setValue(Math.round((+p.tot||0)*100)/100);c.setNote(L.join('\n'));S.stamp(r);
