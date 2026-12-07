@@ -55,10 +55,10 @@ const CO=JSON.parse(fs.readFileSync(path.join(__dirname,'coords.json')));
 const geo=c=>{if(!c)return null;let [n,u]=c.split('/');u=u||'SC';return CO[nz(n).trim()+'/'+u]||null};
 // agenda pública
 const pas=[...new Set(ALL.filter(s=>SLUG[s[1]]&&s[14]===I0&&s[0]<D0&&!/OMITIR NA AGENDA/i.test(s[2])).map(iso))].sort();
-// novos shows só entram na agenda pública 12h depois de aparecerem na planilha (seen.json guarda a 1ª vez que cada artista+evento foi visto)
-const SF=path.join(OUT,'seen.json'),NOW=Date.now();let SEEN=null;try{SEEN=JSON.parse(fs.readFileSync(SF,'utf8'))}catch(e){}
+// novos shows só entram na agenda pública 12h depois de aparecerem na planilha (seen2.json guarda a 1ª vez que cada artista apareceu naquele dia; editar título/local não reinicia a contagem)
+const SF=path.join(OUT,'seen2.json'),NOW=Date.now();let SEEN=null;try{SEEN=JSON.parse(fs.readFileSync(SF,'utf8'))}catch(e){}
 const boot=!SEEN;SEEN=SEEN||{};const hk=(d,s,a)=>require('crypto').createHash('sha1').update(d+'|'+s.ev+'|'+s.ci+'|'+a).digest('hex').slice(0,12);const NS={};
-out.forEach(d=>d.shows.forEach(s=>{s.a=s.a.filter(a=>{const k=hk(d.d,s,a);NS[k]=SEEN[k]??(boot?0:NOW);return NOW-NS[k]>=12*3600e3})}));
+out.forEach(d=>{const C={};d.shows.forEach(s=>{s.a=s.a.filter(a=>{C[a]=(C[a]||0)+1;const k=hk(d.d,{ev:'',ci:''},a+'#'+C[a]);NS[k]=SEEN[k]??(boot?0:NOW);return NOW-NS[k]>=12*3600e3})})});
 out.forEach(d=>d.shows=d.shows.filter(s=>s.a.length));fs.writeFileSync(SF,JSON.stringify(NS));
 const agenda={gerado:today.toISOString().slice(0,10),pas,dias:out.map(d=>({d:d.d,shows:d.shows.map(s=>({...s,g:geo(cap(s.ci))}))}))};
 function cap(ci){const [n,u]=ci.split('/');return n.toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase())+'/'+(u||'SC')}
