@@ -361,7 +361,7 @@ var _wa=waArtista;waArtista=function(r,a){var t=_wa(r,a),g=segsOf(r);return g?t.
 function onSt(v){if(v!=="Show confirmado")return;var r=cur_(),a=cur.a,ch=[];
  if(!r.dapr){setVal("dapr",hojeIso());ch.push("Data de aprovação: "+br(hojeIso()))}
  r=cur_();var sp=splitPct(opt(r,a,"pag"));if(!r.dsin&&sp&&r.dapr){var d=new Date(r.dapr+"T12:00");d.setDate(d.getDate()+(+opt(r,a,"dias")||7));setVal("dsin",isoL(d));ch.push("Vencimento do sinal ("+sp+"%): "+br(isoL(d)))}
- if(!r.ctr){var cv=ctrDef(r.cat)==="Não"?"Não":"Pendente";setVal("ctr",cv);ch.push("Contrato: "+cv)}/* nunca troca o que já foi escolhido */
+ if(!r.ctr){var cv=ctrDef(r.cat)==="Não"?"Não":"Sim";setVal("ctr",cv);ch.push("Contrato: "+cv)}/* nunca troca o que já foi escolhido */
  buildForms();renderSum();bar();
  modal('<b>Show confirmado</b><p>'+(ch.length?"Preenchido junto:<br>• "+ch.map(esc).join("<br>• "):"Aprovação, sinal e contrato já estavam preenchidos.")+'</p><p class="note">Ao salvar, a planilha é atualizada; na próxima sincronização o show aparece como confirmado no app do artista, no Painel e na agenda. Próximos passos: aba <b>Contrato</b> (gerar e enviar), <b>Cachê recebido</b> quando o sinal entrar.</p><div class="dvmb"><button class="pri c">OK</button></div>',function(m){m.querySelector(".c").onclick=function(){m.remove()}})}
 function lbl(i,t){var s=document.createElement("small");s.className="fhl";s.textContent=t;i.parentNode.appendChild(s);return s}
@@ -455,10 +455,17 @@ var css3=document.createElement("style");css3.textContent='.dvlv{font-size:11px;
    nunca troca o que o usuário escolheu. Vale ao definir a categoria e em proposta nova (Nova / Copiar para / sugestões aplicadas). */
 function ctrDef(cat){cat=String(cat||"").trim();return !cat?"":/^casa noturna$/i.test(cat)?"Não":"Sim"}
 function ctrPut(p,o,r){var d=ctrDef(r.cat);if(!d||r.ctr===d)return 0;if(r.ctr&&r.ctr!==p._ctra)return 0;o.ctr=d;p._ctra=d;return 1}
-function ctrAuto(){if(!cur||!WRT(cur.a))return;var k=ck(),o=OV[k]||(OV[k]={});if(!ctrPut(cur.p,o,cur_()))return;var e=$("f_ctr");if(e)e.value=o.ctr;bar()}
+function ctrAuto(){if(!cur||!WRT(cur.a)||cur_().st!=="Show confirmado")return;var k=ck(),o=OV[k]||(OV[k]={});if(!ctrPut(cur.p,o,cur_()))return;var e=$("f_ctr");if(e)e.value=o.ctr;bar()}
 document.addEventListener("change",function(e){var t=e.target;if(!t||!cur)return;if(t.id==="f_cat")ctrAuto();else if(t.id==="f_ctr")delete cur.p._ctra},false);
-var _apc=addProp;addProp=function(o,a){o=Object.assign({},o,{_nw:1});var d=ctrDef(o.cat);if(d&&!o.ctr){o.ctr=d;o._ctra=d}return _apc(o,a)};
-var _bfc=buildForms;buildForms=function(){if(cur&&cur.p._nw&&WRT(cur.a)){var k=ck();ctrPut(cur.p,OV[k]||(OV[k]={}),cur_())}return _bfc.apply(this,arguments)};
+var _apc=addProp;addProp=function(o,a){o=Object.assign({},o,{_nw:1});return _apc(o,a)};/* proposta: contrato fica em branco */
+var _bfc=buildForms;buildForms=function(){if(cur&&cur.p._nw&&WRT(cur.a)){var k=ck();if(cur_().st==="Show confirmado")ctrPut(cur.p,OV[k]||(OV[k]={}),cur_());if(!cur.p._cm0){cur.p._cm0=1;setTimeout(comAuto,0)}}return _bfc.apply(this,arguments)};
+/* comissão padrão pela regra do artista (PARÂMETROS: mínimo, 20%/30% do líquido; Cadu: R$ 50 fixos abaixo de R$ 450). Preenche só com o campo vazio
+   (ou ainda com o valor que o próprio padrão pôs); nunca troca o que o usuário digitou. Abaixo do mínimo: em branco (a combinar). */
+function comAuto(){if(!cur||!WRT(cur.a)||!window.BKCOMDEF)return;var k=ck(),p=cur.p,a=cur.a,r=cur_(),v0=r.com,au=p._coma;
+ if(v0!==undefined&&v0!==null&&v0!==""&&v0!==0&&!(au!==undefined&&JSON.stringify(v0)===JSON.stringify(au)))return;
+ BKCOMDEF(a,r).then(function(c){if(!cur||ck()!==k)return;var v=c?(c.u==="R$"?comSheet(c.n):c.n):0;if(au===undefined&&!v)return;if(JSON.stringify(v)===JSON.stringify(cur_().com))return;
+  var o=OV[k]||(OV[k]={});o.com=v;p._coma=v;var e=$("f_com");if(e)e.value=getVal(cur_(),"com");refreshDerived();bar()},function(){})}
+document.addEventListener("change",function(e){var t=e.target;if(!t||!cur)return;if(/^f_(cach|desp|cat|dur|loc)$/.test(t.id))comAuto();else if(t.id==="f_com")delete cur.p._coma},false);
 /* formulário otimizado (bkux.js) usa estes internos */
 window.BXUX={bar:function(){bar()},similar:function(r,a){return similar(r,a)},FSUG:FSUG,ck:function(){return ck()},allArts:function(){return allArts()}};
 })();

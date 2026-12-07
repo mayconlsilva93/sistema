@@ -49,6 +49,11 @@ function trans(a,km){var md=(P.art[a]&&P.art[a].transp)||"motorista";
 function com(a,b,l,t,d){var A=P.art[a]||{},mn=(d>=2||t==="uni"||t==="unip")?(A.min2||A.min||0):(A.min||0),thr=A.thr30||1500;
  if(a==="Cadu Vieira"){if(b<450)return{v:50,r:"R$ 50 fixos (bruto abaixo de R$ 450)"};var p=l>=1000?.3:.2;return{v:l*p,r:(p*100)+"% do líquido"+(p>.2?" (líquido ≥ R$ 1.000)":"")}}
  if(b<mn)return{v:0,r:"abaixo do mínimo ("+brl(mn)+"): a combinar"};var q=l>=thr?.3:.2;return{v:l*q,r:(q*100)+"% do líquido"+(q>.2?" (líquido ≥ "+brl(thr)+")":"")}}
+/* comissão padrão da proposta (Booker): mesma regra, em {u,n}; null = abaixo do mínimo ou sem cachê */
+window.BKCOMDEF=function(a,r){return load().then(function(){var b=num(r.cach),l=r.liq!==undefined&&r.liq!==""?num(r.liq):b-num(r.desp),t=DROMCALC.tipo(r.cat||""),d=hrs(r.dur)||1,A=P.art[a];
+ if(/universit/.test(nrm(r.loc))&&t==="balada")t="uni";if(!(b>0)||!A&&a!=="Cadu Vieira")return null;
+ if(a==="Cadu Vieira")return b<450?{u:"R$",n:50}:{u:"%",n:l>=1000?.3:.2};
+ var mn=(d>=2||t==="uni"||t==="unip")?(A.min2||A.min||0):(A.min||0);if(b<mn)return null;return{u:"%",n:l>=(A.thr30||1500)?.3:.2}})};
 /* comissão já definida na proposta (% do líquido ou valor fixo em R$) vale para o artista da proposta */
 function comPr(c,l){return c.u==="R$"?{v:c.n,r:brl(c.n)+" fixos (da proposta)"}:{v:l*c.n/100,r:String(c.n).replace(".",",")+"% do líquido (da proposta)"}}
 /* ---- transporte por meio escolhido (regras do estudo de cachês: Padrão = perfil do artista; carro sem carro próprio = aluguel R$ 150) ---- */
