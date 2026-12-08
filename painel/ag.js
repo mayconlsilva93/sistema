@@ -45,6 +45,18 @@ function tit(s){
  for(var i=0;i<FIX.length;i++)if(FIX[i][0].test(n)){t=FIX[i][1];break}
  if(dk)t=dk;
  return{t:t,ci:ci,pv:pv}}
-var AG={casting:function(s){return s[1]<8},tit:tit,nz:nz};
+// ORDEM DOS SHOWS NO DIA (site e motion da agenda semanal) — combinada com o Maycon em 08/12/2026:
+// 0 eventos DROM > 1 fora de Floripa (públicos e universitários) > 2 bailes de formatura > 3 universitários grandes em Floripa
+// > 4 casas noturnas > 5 universitários pequenos > 6 particular, aniversário, casamento, corporativo.
+// Dentro de cada nível: mais distante de Floripa primeiro; depois a hierarquia de artistas (lucro do ano); depois o horário.
+function tier(s,km){var ty=s[16],n=nz((s[2]||"")+" "+(s[17]||"")+" "+(s[21]||""));
+ if(s[18]==="DROM"||/\bdrom\b|label propria|desordem|boiler/.test(nz(s[21]||"")+" "+n))return 0;
+ if("PAWC".indexOf(ty)>-1&&ty||/\bprivate\b|particular|corporativ|casamento|bodas|aniversario/.test(n))return 6;
+ if(ty==="F"||/formatura/.test(n))return 2;
+ if(km>=40)return 1;
+ if(ty==="L"||ty==="U"&&/music park|life club|atoa na joa/.test(n))return 3;
+ if(ty==="U")return 5;
+ return 4}
+var AG={casting:function(s){return s[1]<8},tit:tit,nz:nz,tier:tier};
 if(typeof module!=="undefined")module.exports=AG;else root.AG=AG;
 })(this);
