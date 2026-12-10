@@ -14,7 +14,9 @@ var FONTS={"Regular":BKA.FRegular,"Bold":BKA.FBold,"Italic":BKA.FItalic,"BoldIta
 try{if(FONTS&&FONTS.BoldItalic&&window.FontFace){new FontFace("DROM Ivy","url(data:font/ttf;base64,"+FONTS.BoldItalic+")",{weight:"700",style:"italic"}).load().then(function(f){document.fonts.add(f)}).catch(function(){})}}catch(e){}
 
 var OV={}, cur=null, wmode="c", tab="d";
-var TODAY=new Date().toISOString().slice(0,10);
+/* data de hoje em Brasília (toISOString é UTC: depois das 21h virava o dia seguinte) */
+function spIso(ms){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms==null?Date.now():ms))}catch(e){var d=new Date((ms==null?Date.now():ms)-3*36e5);return d.toISOString().slice(0,10)}}
+var TODAY=spIso();setInterval(function(){TODAY=spIso()},6e4);
 
 /* ---------- utilidades ---------- */
 function pad(n,l){n=String(n);while(n.length<l)n="0"+n;return n}

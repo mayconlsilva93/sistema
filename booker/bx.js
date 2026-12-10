@@ -110,7 +110,7 @@ function reSel(){var k=cur?ck():"";fillProps(k)}
 function addProp(o,a){a=WRT(a)?a:TA;
  return wsReady().then(function(){
   if(!WS.on){if(cur){$("prop").value="";pick()}wErr({err:"Sem conexão com a planilha: a proposta NÃO foi criada e nenhum Nº foi reservado. Nenhuma proposta ficou aberta, para nada ser digitado por cima de outra. Tente de novo quando a conexão voltar."});return Promise.reject({err:"off"})}
-  var t="nova"+Date.now().toString(36)+(++PSEQ),p=Object.assign({st:"Proposta emitida",dprop:TODAY,vend:"Maycon"},o,{n:t});p.dow=dowOf(p.dt);
+  var t="nova"+Date.now().toString(36)+(++PSEQ),p=Object.assign({st:"Proposta emitida",dprop:(TODAY=spIso()),vend:"Maycon"},o,{n:t});p.dow=dowOf(p.dt);
   var f={};Object.keys(p).forEach(function(k){if(k!=="n"&&p[k]!==null&&p[k]!==undefined&&p[k]!=="")f[k]=p[k]});
   p._pend=1;PEND++;BASE[a].p.push(p);SAVED[key(a,t)]={};OV[key(a,t)]={};openP(a,t);toast("Criando na planilha…");
   return WS.send("criar",a,{h:sheetH(f)}).then(function(r){PEND--;
@@ -153,7 +153,7 @@ function ghostDone(a,p,n,f,ig){var gk=key(a,p.n),nk=key(a,n),IM={};Object.keys(F
  if(!t){t=Object.assign({n:n},f);t.dow=dowOf(t.dt);BASE[a].p.push(t);WSV[nk]={t:Date.now(),h:{},nw:CL_(t),sv:1}}
  wsPut(nk,f);SAVED[nk]=Object.assign(SAVED[nk]||{},f);OV[nk]=CL_(SAVED[nk]);
  return persist().then(function(){openP(a,n);toast("Gravado na planilha no Nº "+n+(ig.length?" (ignorado: "+ig.join(", ")+")":""))})}
-function newProp(){var d=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+function newProp(){var d=spIso(Date.now()+30*864e5);
  var a0=cur&&WRT(cur.a)?cur.a:WRT($("art").value)?$("art").value:TA;
  modal('<b>Nova proposta</b><label class="dvl">Artista <select id="nwa">'+wArts().map(function(a){return'<option'+(a===a0?" selected":"")+">"+esc(a)+"</option>"}).join("")+'</select></label><label class="dvl">Data do show <input type="date" id="nwd" value="'+d+'"></label><label class="dvl">Evento <input id="nwe" placeholder="Nome do evento"></label><label class="dvl">Local <input id="nwl" placeholder="Casa / espaço"></label><div class="dvmb"><button class="c">Cancelar</button><button class="pri y">Criar</button></div>',function(m){
   m.querySelector(".c").onclick=function(){m.remove()};
@@ -220,7 +220,8 @@ var CI=[["vei","Veículo próprio"],["val","Veículo alugado"],["ped","Pedágios
 var CUD={};iget("cud").then(function(v){CUD=v||{}});
 function nm2(v){return Number(v||0).toFixed(2).replace(".",",").replace(/\B(?=(\d{3})+(?!\d))/g,".")}
 function pv(t){t=String(t||"").replace(/[^\d,]/g,"");if(!t)return 0;return parseFloat(t.replace(/\./g,"").replace(",","."))||0}
-function hoje(){var d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
+function hoje(){var s=spIso();return s.slice(8)+"/"+s.slice(5,7)+"/"+s.slice(0,4)}
+function hoje_(){var d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
 function nh(s){return String(s||"").trim().toUpperCase()}
 function cpaid(r){return nh(r.scom)==="PAGO"}
 function recv(r){var c=num(r.cach),st=nh(r.rec),t=0,m,re=/R\$\s*([\d.]*\d(?:,\d{1,2})?)/g,dr=String(r.drec||"");if(st==="PAGO")return c;while((m=re.exec(dr)))t+=parseFloat(m[1].replace(/\./g,"").replace(",","."))||0;var pc=/ENTRADA (\d+)%/.exec(st);if(pc&&!/R\$/.test(dr))t+=c*(+pc[1])/100;return Math.min(c||t,t)}
@@ -336,7 +337,7 @@ var VL={st:["Proposta emitida","Proposta descartada","Em negociação","Show con
 var DTF=["dt","dprop","dapr","dsin"],MNY=["cach","desp"],RO={dow:"automático pela data",liq:"cachê bruto − despesas",rec:"use o botão Cachê recebido",recpor:"use o botão Cachê recebido",drec:"use o botão Cachê recebido"};
 var HLP={st:"Ao mudar para Show confirmado, a aprovação, o sinal e o contrato são preenchidos",hi:"HH:MM · madrugada (00:00–05:59) conta como a noite da data do show",ini:"HH:MM ou a definir",dur:"H:MM (ex.: 1:30)",prod:"pessoas além do artista",com:"% sobre o cachê líquido ou valor fixo em R$",tel:"telefone do contratante",dsin:"automático: aprovação + prazo da 1ª parcela"};
 function isoL(d){return d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2)}
-function hojeIso(){return isoL(new Date())}
+function hojeIso(){return spIso()}
 function brD(s){return String(s||"").replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g,"$3/$2/$1")}
 var _gv=getVal;getVal=function(r,k){var v=_gv(r,k);if((k==="_comr"||k==="liq")&&v!=="")return"R$ "+nm2(num(v));if(k==="drec")return brD(v);return v};
 /* horas */
