@@ -14,6 +14,8 @@ function mult(P,k,d){return interp(P.r.dur,P.r[k],d)}
 function tipo(c){c=nrm(c);return/formatura/.test(c)?"formatura":/casamento/.test(c)?"casamento":/particular|anivers|corporat|social/.test(c)?"particular":/universit.*peq|unip/.test(c)?"unip":/universit|unig|^uni$/.test(c)?"uni":"balada"}
 function ano(o){var s=String(o.dt||o.dprop||"");return/^\d{4}/.test(s)&&+s.slice(0,4)>=2027?2027:/^\d{4}/.test(s)?2026:(new Date().getFullYear()>=2027?2027:2026)}
 function fixa(P,loc){var l=nrm(loc);for(var i=0;i<(P.r.casa_fixa||[]).length;i++){var c=P.r.casa_fixa[i];if(c[0]&&l.indexOf(nrm(c[0]))>=0)return c[1]||0}return 0}
+/* formatura/casamento na Grande Floripa: tabela de 2h ajustada pela duração (aba t27_duracao, coluna M(d)/M(2)); sem a aba, o multiplicador social antigo */
+function fr(P,d){var F=P.form_dur;return F&&F.d&&F.d.length?interp(F.d,F.r,d):mult(P,"mult_social_gf",d)/mult(P,"mult_social_gf",2)}
 function g(P,k,a){var x=P.t26[k];return x&&x[a]!=null?x[a]:null}
 function cadu(a){return a==="Cadu Vieira"}
 /* Cadu 2027: R$/h tocando por tipo (cadu_2027_hora_<tipo>; sem a chave, o valor antigo particular / formatura-casamento) */
@@ -35,7 +37,7 @@ function gf26(P,a,t,d,loc){
   var lx=xs[xs.length-1],tv=d<=lx?interp(xs,ys,d):ys[ys.length-1]*ms(d)/ms(lx);return Math.max(v,tv,bal(d))}
  if(t==="particular")return part(d);
  var base=g(P,t==="formatura"?"form":"cas",a);if(base==null)base=g(P,"form",a);
- return Math.max(base!=null?base*ms(d)/ms(2):0,bal(d))}
+ return Math.max(base!=null?base*fr(P,d):0,bal(d))}
 /* ---- deslocamento: envelope crescente da tabela de cidades ---- */
 function aviao(P,km,air){var R=P.r;return km>(R.aviao_km_max||1100)||(km>=(R.aviao_km||600)&&air===true)}
 function chao(P,a,km,air){var gk=P.r.gf_km,pts=[[gk,g(P,"b1",a)]];
@@ -57,7 +59,7 @@ function raw27(P,a,t,km,d,loc,air){var R=P.r,T=P.t27,i=function(k){return T[k]&&
   if(t==="balada"&&i("b1")!=null)v=i("b1")*mult(P,"mult_balada",de);
   else if((t==="uni"||t==="unip")&&i(t)!=null)v=i(t)*mult(P,"mult_balada",de);
   else if(t==="particular"&&i("p1")!=null)v=i("p1")*mult(P,"mult_social_gf",d);
-  else if(i(t==="formatura"?"form":"cas")!=null)v=i(t==="formatura"?"form":"cas")*mult(P,"mult_social_gf",d)/mult(P,"mult_social_gf",2)}
+  else if(i(t==="formatura"?"form":"cas")!=null)v=i(t==="formatura"?"form":"cas")*fr(P,d)}
  var s=raw26(P,a,t,km,d,loc,air)*(km>R.gf_km?up27(P,a):1);
  if(km>R.gf_km&&i("fora")!=null)s=Math.max(s,i("fora")*mult(P,"mult_fora",d));
  return Math.max(v||0,s)}
@@ -74,8 +76,12 @@ function calc(P,o){var a=o.a,t=SOC[o.t]||o.t==="uni"||o.t==="unip"||o.t==="balad
  function st(c){var pv=0,v=0,st=R.arredondar||50;c.forEach(function(w,j){var r=rnd(P,w);v=j&&w>c[j-1]+1e-6?Math.max(r,pv+st):Math.max(r,pv);pv=v});return v}
  var c26=curve(raw26,esp*R.cadu_2026_hora_espera),c27r=curve(raw27,esp*R.cadu_2027_hora_espera),c27=c27r.map(function(v,j){return Math.max(v,c26[j])});
  var v26=st(c26),v27=Math.max(st(c27),v26);
+ /* 2027 nunca abaixo de 2026 + reajuste (padrão 10%) sobre o maior entre a tabela 2026 e a mediana real de 2026 do mesmo caso
+    (artista · tipo · Grande Floripa ou mesma distância · duração; 3+ shows; sem réveillon) */
+ var rj=R.reajuste_2027!=null?R.reajuste_2027:0.1,rk=(km<=R.gf_km?"gf":Math.round(km)),dk=Math.max(1,Math.round(d*2)/2),rs=((P.real26||{})[a]||{})[t+"|"+rk+"|"+dk],med=rs&&rs[2]>=3?rs[0]:0;
+ v27=Math.max(v27,rnd(P,(1+rj)*Math.max(v26,med)));
  var y=ano(o),modo=km<=R.gf_km?"gf":air?"aviao":(P.art[a]&&P.art[a].transp)||"carro";
- nt.push(y===2027?"Tabela 2027 (nunca abaixo de 2026)":"Tabela 2026");nt.push("ano pela data do show");
+ nt.push(y===2027?"Tabela 2027 (mínimo: 2026 + "+Math.round(rj*100)+"%)":"Tabela 2026");if(rs)nt.push("Real 2026 neste caso: mediana R$ "+rs[0]+" · média R$ "+Math.round(rs[1])+" ("+rs[2]+" show"+(rs[2]>1?"s":"")+(rs[2]<3?", poucos para servir de piso":"")+")");nt.push("ano pela data do show");
  if(cadu(a)&&SOC[t])nt.push("Por hora: R$ "+(y===2027?hc27(R,t):R.cadu_2026_hora_tocando)+"/h tocando + R$ "+R["cadu_"+y+"_hora_espera"]+"/h de espera");
  if(fixa(P,o.loc))nt.push("Casa com valor fixo até "+fixa(P,o.loc)+"h");
  nt.push(modo==="aviao"?"Avião":modo==="gf"?"Grande Floripa":modo==="carro"?"Carro próprio":"Motorista / Uber");

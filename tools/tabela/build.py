@@ -47,6 +47,10 @@ def build(raw):
         if k=='casa_fixa':cf.append([str(r[1]).strip(),num(r[2])]);continue
         R[k]=num(r[1]) if num(r[1]) is not None else r[1]
     R['dur']=dur;R['casa_fixa']=cf;P['r']=R
+    fd=T.get('t27_duracao',[]);D=[];F=[]   # formatura/casamento GF: M(d)/M(2) (4ª coluna da aba t27_duracao)
+    for r in fd[2:]:
+        if r and len(r)>3 and num(r[0]) is not None and num(r[3]) is not None:D.append(num(r[0]));F.append(num(r[3]))
+    if D:P['form_dur']={'d':D,'r':F}
     P['cidades']={}
     for r in T.get('cidades_km',[])[2:]:
         if r and str(r[0]).strip() and num(r[1]) is not None:P['cidades'][str(r[0]).strip()]=[num(r[1]),str(r[2]).strip() if len(r)>2 else '']
@@ -61,7 +65,48 @@ def extra(P):
     if 'cadu_2027_hora_particular' in R and 'cadu_2027_hora_casamento' not in R and R.get('cadu_2027_hora_particular')==400:R['cadu_2027_hora_particular']=350  # 05/12: tabela por tipo (particular 350, casamento 400, formatura 450)
     for k,v in DEF_R.items():R.setdefault(k,v)
     P['km_fln']=kmfln()
+    P['real26']=real26(P)
     return P
+def _tipo(c):
+    import unicodedata
+    c=unicodedata.normalize('NFD',str(c or '')).encode('ascii','ignore').decode().lower()
+    return 'formatura' if 'formatura' in c else 'casamento' if 'casamento' in c else 'particular' if re.search(r'particular|anivers|corporat|social',c) else 'unip' if re.search(r'universit.*peq|unip',c) else 'uni' if re.search(r'universit|unig|^uni$',c) else 'balada'
+def real26(P):
+    """cachês reais de 2026 por caso (artista · tipo · Grande Floripa ou km da cidade · duração): [mediana, média, n].
+    Só Show confirmado/realizado com cachê; fora réveillon (31/12, 01/01, "réveillon"/"virada"). Usado como piso da 2027 (calc.js)."""
+    try:
+        import hashlib,gzip,statistics,unicodedata
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));b=open(R+'/tools/sync/state.enc','rb').read()
+        K=hashlib.sha256(('drom-state:'+os.environ['DROM_BKK'].strip()).encode()).digest();X=json.loads(gzip.decompress(AESGCM(K).decrypt(b[:12],b[12:],None)))
+        nm=lambda s:unicodedata.normalize('NFD',str(s or '').split('/')[0]).encode('ascii','ignore').decode().lower().strip()
+        KM={nm(k):v for k,v in (P.get('km_fln') or {}).items()}
+        for k,v in (P.get('cidades') or {}).items():KM.setdefault(nm(k),v[0])
+        NOMES=['','Ramonstro','Brinquinho','Carloto','Sena','Cenoura','Liquinho','Maneira','Amaro','Josu','Cadu Vieira'];gk=(P.get('r') or {}).get('gf_km',40);acc={}
+        for i in range(1,11):
+            s=X.get('m%02d.txt'%i)
+            if not s:continue
+            m=json.loads(gzip.decompress(base64.b64decode(s.strip())));H=m['H']
+            def g(r,*hs):
+                for h in hs:
+                    if h in H and H.index(h)<len(r):return r[H.index(h)]
+                return None
+            for r in m['R']:
+                st=str(g(r,'STATUS') or '');dt=str(g(r,'DATA DO SHOW (classificar)','DATA DO SHOW') or '').replace('D:','')
+                if not re.match(r'Show (realizado|confirmado)',st) or not dt.startswith('2026-'):continue
+                ev=str(g(r,'EVENTO') or '')+' '+str(g(r,'LOCAL') or '')
+                if dt[5:] in('12-31','01-01') or re.search(r'r[eé]veillon|virada',ev,re.I):continue
+                br=num(g(r,'CACHÊ BRUTO'));km=KM.get(nm(g(r,'CIDADE/UF')))
+                if not br or km is None:continue
+                dv=str(g(r,'DURAÇÃO','DURAÇÃO TOTAL') or 'T:01:00').replace('T:','').split(':')
+                try:du=int(dv[0])+int(dv[1])/60
+                except (ValueError,IndexError):du=1
+                du=max(1,round(du*2)/2);t=_tipo(g(r,'CATEGORIA'))
+                if t=='balada' and re.search(r'universit',str(g(r,'LOCAL') or ''),re.I):t='uni'
+                k='%s|%s|%g'%(t,'gf' if km<=gk else int(round(km)),du)
+                acc.setdefault(NOMES[i],{}).setdefault(k,[]).append(br)
+        return {a:{k:[statistics.median(v),round(sum(v)/len(v),2),len(v)] for k,v in d.items()} for a,d in acc.items()}
+    except Exception as e:print('real26: sem estado (%s)'%e);return {}
 def kmfln():
     """distâncias rodoviárias de Florianópolis = as do Painel (estado: dk.json + dist.json/OSRM)."""
     try:
