@@ -132,6 +132,9 @@ function confPend(S,r,h){var st=Object.keys(h).filter(function(t){return nh(t)==
     var v=x[1];if(v===null){var cm=S.has('COMISSÃO')?parseFloat(String(S.sh.getRange(r,S.col('COMISSÃO')).getValue()).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'))||0:0;v=cm===0?'Pago':'Pendente'}put(c,v)})}
 function opEditar(S,p){
   var r=S.row(p.n),h=p.h||{},ks=Object.keys(h);if(!ks.length)throw new Error('nada para gravar');
+  /* trava (11/12): nunca editar linha só numerada (sem DATA DO SHOW e sem STATUS) - proposta nova é só pelo "criar" */
+  if(S.has('DATA DO SHOW')&&S.has('STATUS')&&!String(S.sh.getRange(r,S.col('DATA DO SHOW')).getDisplayValue()).trim()&&!String(S.sh.getRange(r,S.col('STATUS')).getDisplayValue()).trim())
+    throw new Error('o Nº '+p.n+' está vazio na planilha (linha só numerada): nada foi gravado. Confira a proposta e use Nova.');
   ks.forEach(function(t){if(nh(t)==='Nº')throw new Error('Nº não pode ser alterado')});
   var nk=ks.filter(isNota);ks=ks.filter(function(t){return !isNota(t)});
   var ign=ks.filter(function(t){return !S.has(t)});ks=ks.filter(function(t){return S.has(t)});   /* coluna que esta planilha não tem: ignorada e avisada */

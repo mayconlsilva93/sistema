@@ -116,6 +116,8 @@ function addProp(o,a){a=WRT(a)?a:TA;
   return WS.send("criar",a,{h:sheetH(f)}).then(function(r){PEND--;
     if(!r||!r.ok||!r.r||!/^\d+$/.test(String(r.r.n))){failNew(a,p,r);return Promise.reject(r||{err:""})}
     var ig=(r.r.ign||[]).filter(function(x){return!/^nota:/.test(x)}),IM={};Object.keys(FM).forEach(function(k){IM[FM[k]]=k});ig.forEach(function(x){var k=IM[x];if(k&&k!=="dt")delete p[k]});
+    var mx=0;BASE[a].p.forEach(function(x){if(x!==p&&/^\d+$/.test(String(x.n)))mx=Math.max(mx,+x.n)});
+    if(mx&&+r.r.n>mx+1)modal('<b>'+SV.w+' Nº inesperado: '+esc(String(r.r.n))+'</b><p>O último Nº de '+esc(a)+' neste Booker é '+mx+'. A planilha devolveu '+esc(String(r.r.n))+'. Confira a planilha de '+esc(a)+' antes de usar este Nº e me avise (print desta tela).</p><div class="dvmb"><button class="pri c">Entendi</button></div>',function(m){m.querySelector(".c").onclick=function(){m.remove()}});
     return fixN(a,p,+r.r.n,ig)},
    function(e){PEND--;failNew(a,p,{err:"falha de conexão",pend:1});throw {err:"falha de conexão"}})})}
 /* resposta do criar: troca a chave provisória pelo Nº da planilha em BASE, OV, SAVED, WSV, seletor e formulário aberto; grava o que foi digitado */
