@@ -1,5 +1,8 @@
 name: DROM · Site (agenda e números)
 on:
+  push:
+    branches: [main]
+    paths: [painel/ag.js, 'tools/site/**']
   workflow_dispatch:
   schedule:
     - cron: "7 * * * *"   # de hora em hora (virada do dia e liberação dos shows novos após 12h)
