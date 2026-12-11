@@ -14,7 +14,9 @@ const br=t=>new Date(t+BR),dia=s=>Date.UTC(2023,s[19]-1,s[0]); // data da agenda
 const hj=br(Date.now()),hoje=Date.UTC(hj.getUTCFullYear(),hj.getUTCMonth(),hj.getUTCDate());
 const nome=s=>(s[1]||s[2])+(s[1]&&s[2]&&s[1]!==s[2]?" ("+s[2]+")":"")+" — "+s[3];
 const hr=s=>s[4]&&s[4]!=="a definir"?s[4]:"horário a definir";
-const ord=(a,b)=>dia(a)-dia(b)||String(a[4]).localeCompare(String(b[4]));
+/* ordem de horário dentro do dia da agenda: 00:00–05:59 (madrugada) vem depois das 23:59; "a definir" no fim */
+const hm=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s[4]||""));if(!m)return 1e4;const h=+m[1];return (h<6?h+24:h)*60+ +m[2]};
+const ord=(a,b)=>dia(a)-dia(b)||hm(a)-hm(b);
 let alvo,m;
 if(modo==="hoje"){alvo=hoje+9*36e5-BR;const L=S.filter(s=>dia(s)===hoje).sort(ord);
   if(L.length)m={t:"Hoje tem show!",b:L.map(s=>dromLn(s,2023,{faixa:1})).join("\n"),tag:"hoje-"+new Date(hoje).toISOString().slice(0,10)}}
