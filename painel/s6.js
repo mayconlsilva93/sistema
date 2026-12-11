@@ -98,16 +98,14 @@ function box(id,title,rows,fn,old,extra){var L=rows.map(fn),o=AO[id]?" open":"";
  return'<details data-id="'+esc(id)+'"'+o+"><summary"+(old?' class="gy"':"")+"><b>"+esc(title)+"</b><span>"+rows.length+(rows.length===1?" show":" shows")+"</span></summary>"+(rows.length?'<button class="agc" data-copy="'+esc(id)+'">Copiar</button><div class="agbox" data-t="'+esc(L.map(function(l){return l.t}).join("\n"))+'">'+L.map(function(l){return'<div class="agl">'+l.h+"</div>"}).join("")+"</div>":'<div class="age">Sem shows neste filtro.</div>')+(extra||"")+"</details>"}
 var KM={"Florianópolis":0,"São José":12,"Palhoça":20,"Biguaçu":25,"Santo Amaro da Imperatriz":35,"Antônio Carlos":35,"Águas Mornas":45,"Governador Celso Ramos":45,"São João Batista":55,"Rancho Queimado":70,"Itapema":70,"Camboriú":75,"Balneário Camboriú":80,"Imbituba":90,"Itajaí":90,"Brusque":95,"Balneário Piçarras":100,"Laguna":115,"Gaspar":115,"Luiz Alves":130,"Capivari de Baixo":130,"Indaial":135,"Blumenau":140,"Tubarão":125,"Braço do Norte":150,"São Ludgero":160,"Urubici":170,"Joinville":180,"Presidente Getúlio":185,"Rio do Sul":190,"Criciúma":190,"Meleiro":205,"Içara":200,"Forquilhinha":205,"Siderópolis":210,"Nova Veneza":215,"Lages":220,"São Joaquim":220,"Araranguá":230,"Curitibanos":270,"Mafra":280,"Papanduva":280,"Monte Castelo":290,"Curitiba/PR":300,"Porto União":380,"União da Vitória/PR":385,"Joaçaba":390,"Concórdia":480,"Chapecó":560,"Guarapuava/PR":560,"Caxias do Sul/RS":570,"Pato Branco/PR":640,"Pelotas/RS":640,"Erechim/RS":650,"São Miguel do Oeste":690,"Itapiranga":690,"São José do Cedro":740,"Dionísio Cerqueira":770,"Barracão/PR":770,"Maringá/PR":840,"Santa Maria/RS":850,"Itaara/RS":860,"Astorga/PR":890,"Cianorte/PR":900,"Paranavaí/PR":970,"São Luiz Gonzaga/RS":1000,"Campo Grande/MS":1400};
 function nz(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
-function orderT(rows){var days={};rows.forEach(function(s){var k=s[14]*100+s[0];(days[k]=days[k]||[]).push(s)});
+function orderT(rows){var days={},LU={};ALL.forEach(function(r){var k=YF(r[14])+"|"+r[1];LU[k]=(LU[k]||0)+(+r[8]||0)});rows.forEach(function(s){var k=s[14]*100+s[0];(days[k]=days[k]||[]).push(s)});
  return Object.keys(days).map(Number).sort(function(a,b){return a-b}).reduce(function(out,k){var G={};
   days[k].forEach(function(s){var q=parts(s),g=nz(q.loc!=="Local não informado"?q.loc:q.ev)+"|"+nz(s[3]);(G[g]=G[g]||[]).push(s)});
   var gs=Object.keys(G).map(function(g){var L=G[g],s0=L[0],km=KM[s0[3]];if(km===undefined)km=(s0[3]||"").indexOf("/")>0?500:60;
-   var ag=L.some(function(s){return /drom/i.test(s[21]||"")||s[18]==="DROM"}),pv=L.some(function(s){return"PWA".indexOf(s[16])>-1}),
-   big=L.some(function(s){var t=nz(s[17]+" "+s[21]);return s[16]==="L"||/music park|life club|atoa na joa|label propria/.test(t)}),n=new Set(L.map(function(s){return s[1]})).size,tier;
-   if(ag)tier=0;else if(pv)tier=4;else if(km>=40)tier=1;else if(big)tier=2;else tier=3;
+   var tier=Math.min.apply(null,L.map(function(s){return AG.tier(s,km)})),c=Math.max.apply(null,L.map(function(s){return LU[YF(s[14])+"|"+s[1]]||0}));
    L.sort(function(a,b){return AR[a[1]].localeCompare(AR[b[1]],"pt")});
-   return{L:L,tier:tier,n:n,km:km,t:Math.min.apply(null,L.map(tk))}});
-  gs.sort(function(a,b){return a.tier-b.tier||b.n-a.n||(a.tier===1?b.km-a.km:0)||a.t-b.t});
+   return{L:L,tier:tier,c:c,km:km,t:Math.min.apply(null,L.map(tk))}});
+  gs.sort(AG.cmp);
   gs.forEach(function(x){out=out.concat(x.L)});return out},[])}
 window.renderG=function(){var rows=ALL.filter(function(s){var r=isR(s);return(AY===0||YF(s[14])===AY)&&(AM===0||(s[14]-1)%12+1===AM)&&(AS==="T"||(AS==="R")===r)});
  rows.sort(function(a,b){return a[14]-b[14]||a[0]-b[0]||tk(a)-tk(b)});

@@ -32,7 +32,7 @@ function orderT(rows){const days={};rows.forEach(s=>(days[s[14]*100+s[0]]??=[]).
    const ag=L.some(s=>/drom/i.test(s[21]||"")||s[18]==="DROM"),pv=L.some(s=>"PWA".indexOf(s[16])>-1||/\bprivate\b|particular/i.test(s[21]||"")),
    big=L.some(s=>s[16]==="L"||/music park|life club|atoa na joa|label propria/.test(key(s[17]+" "+s[21])));
    return{L,tier:Math.min(...L.map(s=>AG.tier(s,km))),km,c:cm(L),t:Math.min(...L.map(tk))}})
-  .sort((a,b)=>a.tier-b.tier||b.km-a.km||b.c-a.c||a.t-b.t).flatMap(x=>x.L)})}
+  .sort(AG.cmp).flatMap(x=>x.L)})}
 // exceções combinadas na agenda semanal
 const REP={"ANGRA BAR & RESTAURANTE":"ANGRA BAR","IBIZA UFSC":"IBIZA FLORIPA","FESTA DE FIM DO CICLO BÁSICO MEDICINA UPB - LUSCH GARDEN":"FIM DO CICLO BÁSICO MED UPB",
  "CERVEJADA BULLS MEDICINA JOAÇABA - VELVET MUSIC BAR":"CERVEJADA BULLS MEDICINA - VELVET MUSIC BAR","PRÉ EVENTO DIREITO UFPR - EUPHORIA (POOL PARTY) - ECO HOTEL OCEANOMARE":"PRÉ EVENTO DIREITO UFPR"};

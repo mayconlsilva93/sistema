@@ -48,15 +48,19 @@ function tit(s){
 // ORDEM DOS SHOWS NO DIA (site e motion da agenda semanal) — combinada com o Maycon em 08/12/2026:
 // 0 eventos DROM > 1 fora de Floripa (públicos e universitários) > 2 bailes de formatura > 3 universitários grandes em Floripa
 // > 4 casas noturnas > 5 universitários pequenos > 6 particular, aniversário, casamento, corporativo.
-// Dentro de cada nível: mais distante de Floripa primeiro; depois a hierarquia de artistas (lucro do ano); depois o horário.
+// Dentro de cada nível: mais distante de Floripa primeiro (só conta a partir de 40 km; na Grande Floripa vale a hierarquia — 11/12/2026);
+// depois a hierarquia de artistas (lucro do ano); depois o horário. Uniboom = universitário grande (11/12/2026).
 function tier(s,km){var ty=s[16],n=nz((s[2]||"")+" "+(s[17]||"")+" "+(s[21]||""));
  if(s[18]==="DROM"||/\bdrom\b|label propria|desordem|boiler/.test(nz(s[21]||"")+" "+n))return 0;
  if("PAWC".indexOf(ty)>-1&&ty||/\bprivate\b|particular|corporativ|casamento|bodas|aniversario/.test(n))return 6;
  if(ty==="F"||/formatura/.test(n))return 2;
  if(km>=40)return 1;
- if(ty==="L"||ty==="U"&&/music park|life club|atoa na joa/.test(n))return 3;
+ if(ty==="L"||ty==="U"&&/music park|life club|atoa na joa|uniboom/.test(n))return 3;
  if(ty==="U")return 5;
  return 4}
-var AG={casting:function(s){return s[1]<8},tit:tit,nz:nz,tier:tier};
+function kmb(k){return k>=40?k:0}
+// grupos {tier,km,c (lucro do artista no ano),t (horário)}
+function cmp(a,b){return a.tier-b.tier||kmb(b.km)-kmb(a.km)||b.c-a.c||a.t-b.t}
+var AG={casting:function(s){return s[1]<8},tit:tit,nz:nz,tier:tier,cmp:cmp};
 if(typeof module!=="undefined")module.exports=AG;else root.AG=AG;
 })(this);
