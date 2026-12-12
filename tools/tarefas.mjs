@@ -30,10 +30,14 @@ function bd5(y,mo){var D=new Date(y,mo,1);y=D.getFullYear();mo=D.getMonth();var 
 function cmT(S,mi){var L=S.filter(s=>s[19]===mi);if(!L.length)return null;var M0=new Date(B,mi-1,1),y=M0.getFullYear(),mo=M0.getMonth(),last=Math.max.apply(null,L.map(s=>s[0]));
  var P=L.filter(s=>(+s[17]||0)!==0&&(s[16]===null||s[16]===undefined||s[16]==="")).sort((a,b)=>a[0]-b[0]);if(!P.length)return null;/*todos os custos digitados: tarefa sai do ar*/var X=L.filter(s=>(+s[17]||0)!==0&&!(s[16]===null||s[16]===undefined||s[16]==="")&&!(s[26]&&s[26].length)&&s[20]!==1).sort((a,b)=>a[0]-b[0]);P=P.concat(X).sort((a,b)=>a[0]-b[0]);X=[];/*custo lançado fora do app e comissão não acertada: entra na mesma lista*/var cr=Math.min(new Date(y,mo,last+2,9).getTime(),new Date(y,mo+1,1,9).getTime());return{mi:mi,L:P,X:X,cr:cr,due:bd5(y,mo+1),mn:["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][mo]}}
 const lb=t=>t.k==="cm"?TN.cm:(t.k==="ot"&&t.ti?t.ti:TN[t.k]||"Pendência")+(t.ev?" ("+t.ev+")":"");
+const SD={};const SOf=f=>{if(!(f in SD)){try{const D=JSON.parse(fs.readFileSync(path.join(f,"d.json")));SD[f]=dec(keyOf(f),D.iv,D.ct).S||[]}catch(e){SD[f]=null}}return SD[f]};
+/* Envio de equipe / Vídeo de chamada: encerrada para o artista quando o show já começou (et = início gravado pelo Hub; tarefas antigas: 1º show com esse nome depois da criação) */
+function shIni(s){var m=/^(\d\d?):(\d\d)/.exec(s[4]||""),h=m?+m[1]:23,mi=m?+m[2]:59;return new Date(B,s[19]-1,s[0]+(m&&h<6?1:0),h,mi).getTime()}
+function shCom(t,S,now){if((t.k!=="eq"&&t.k!=="vc")||!t.ev)return false;var v=t.et||null;if(!v){var c=(S||[]).filter(s=>(s[1]||s[2]||"")===t.ev).map(shIni).filter(x=>x>=(t.cr||0)).sort((a,b)=>a-b);v=c.length?c[0]:null}return v!==null&&v<=now}
 const done=(id,f)=>OK.some(x=>x.id===id&&x.f===f);
 /* tarefas por artista */
 const J=[];
-for(const t of cur.T||[]){if(t.x)continue;if(t.k==="rn"&&now>=t.due+(t.dur||90)*6e4)continue;/* reunião encerrada */for(const f of t.to||[])if(APPS.includes(f)&&!(t.xf||[]).includes(f))J.push({t,f})}/* xf: encerrada só para esses artistas */
+for(const t of cur.T||[]){if(t.x)continue;if(t.k==="rn"&&now>=t.due+(t.dur||90)*6e4)continue;/* reunião encerrada */for(const f of t.to||[])if(APPS.includes(f)&&!(t.xf||[]).includes(f)&&!shCom(t,SOf(f),now))J.push({t,f})}/* xf: encerrada só para esses artistas */
 if(cur.cfg&&cur.cfg.custos){const n=new Date(),m=(n.getFullYear()-B)*12+n.getMonth()+1;
   for(const f of APPS){try{const D=JSON.parse(fs.readFileSync(path.join(f,"d.json"))),S=dec(keyOf(f),D.iv,D.ct).S||[];
     for(const mi of [m-2,m-1,m]){const c=cmT(S,mi);if(!c||now<c.cr)continue;/* vencida: segue até os custos serem lançados */
