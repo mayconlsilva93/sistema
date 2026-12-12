@@ -11,13 +11,13 @@ function dromBRL(v){return"R$ "+Number(v||0).toFixed(2).replace(".",",").replace
 function dromDiff(A,Bn,B){
   var M=a=>{var m={};(a||[]).forEach(s=>{m[s[14]]=s});return m};
   var a=M(A),b=M(Bn),out=[];
-  var F=[[4,"horário"],[5,"duração"],[2,"local"],[3,"cidade"]];
+  var F=[[4,"horário"],[5,"duração"],[2,"local"],[3,"cidade"],[15,"cachê"]];
   var du=m=>!m?"a definir":m<60?m+" min":Math.floor(m/60)+"h"+(m%60?DP(m%60):"");
-  var v=(i,x)=>i===5?du(x):(x===null||x===undefined||x==="")?"—":String(x);
+  var v=(i,x)=>i===5?du(x):(x===null||x===undefined||x==="")?"—":i===15?dromBRL(+x||0):String(x);
   Object.keys(b).forEach(k=>{var s=b[k],o=a[k],L=dromLn(s,B);
     if(!o){out.push({k:"novo",t:"Novo show na agenda!",b:dromLn(s,B,{hora:1})});return}
     if(o[0]!==s[0]||o[19]!==s[19])out.push({k:"alt",t:"Show reagendado",b:L+": "+dromDia(o,B)+" → "+dromDia(s,B)});
-    var ch=F.filter(f=>String(o[f[0]]??"")!==String(s[f[0]]??"")).map(f=>f[1]+" "+v(f[0],o[f[0]])+" → "+v(f[0],s[f[0]]));
+    var ch=F.filter(f=>f[0]===15?+(o[15]||0)!==+(s[15]||0):String(o[f[0]]??"")!==String(s[f[0]]??"")).map(f=>f[1]+" "+v(f[0],o[f[0]])+" → "+v(f[0],s[f[0]]));
     if(ch.length)out.push({k:"alt",t:"Alteração em show",b:L+": "+ch.join("; ")});
     if(!o[21]&&s[21]>0&&!s[18])out.push({k:"pag",t:"Sinal pago!",b:L+": "+s[21]+"% - "+dromBRL(s[15]*s[21]/100)});
     if(s[16]>0&&+(o[16]||0)!==+s[16])out.push({k:"pag",t:"Custos lançados",b:L+": "+dromBRL(s[16])});
