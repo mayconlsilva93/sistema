@@ -79,7 +79,10 @@ function calc(P,o){var a=o.a,t=SOC[o.t]||o.t==="uni"||o.t==="unip"||o.t==="balad
  /* 2027 nunca abaixo de 2026 + reajuste (padrão 10%) sobre o maior entre a tabela 2026 e a mediana real de 2026 do mesmo caso
     (artista · tipo · Grande Floripa ou mesma distância · duração; 3+ shows; sem réveillon) */
  var rj=R.reajuste_2027!=null?R.reajuste_2027:0.1,rk=(km<=R.gf_km?"gf":Math.round(km)),dk=Math.max(1,Math.round(d*2)/2),rs=((P.real26||{})[a]||{})[t+"|"+rk+"|"+dk],med=rs&&rs[2]>=3?rs[0]:0;
+ if(t==="balada")rj=0;   /* balada: 2027 sem reajuste automático (casas ainda não pagam acima de 600) */
  v27=Math.max(v27,rnd(P,(1+rj)*Math.max(v26,med)));
+ /* fora da Grande Floripa, evento social (particular/formatura/casamento) nunca abaixo do mesmo evento em Floripa (custos de viagem à parte) */
+ if(SOC[t]&&km>R.gf_km&&!o._gf){var g=calc(P,Object.assign({},o,{km:0,_gf:1,air:0}));if(g&&g.v26!=null){if(g.v26>v26){v26=g.v26;nt.push("Social fora: mínimo = valor de Floripa")}v27=Math.max(v27,g.v27||0,v26)}}
  var y=ano(o),modo=km<=R.gf_km?"gf":air?"aviao":(P.art[a]&&P.art[a].transp)||"carro";
  nt.push(y===2027?"Tabela 2027 (mínimo: 2026 + "+Math.round(rj*100)+"%)":"Tabela 2026");if(rs)nt.push("Real 2026 neste caso: mediana R$ "+rs[0]+" · média R$ "+Math.round(rs[1])+" ("+rs[2]+" show"+(rs[2]>1?"s":"")+(rs[2]<3?", poucos para servir de piso":"")+")");nt.push("ano pela data do show");
  if(cadu(a)&&SOC[t])nt.push("Por hora: R$ "+(y===2027?hc27(R,t):R.cadu_2026_hora_tocando)+"/h tocando + R$ "+R["cadu_"+y+"_hora_espera"]+"/h de espera");
