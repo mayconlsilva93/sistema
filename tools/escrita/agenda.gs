@@ -56,7 +56,7 @@ function agPrev(L,x){var lim=new Date(Date.now()-365*864e5),med=function(v){if(!
 /* evento no padrão */
 function agEvento(a,x,L){
   var nome=a,d0=agDia(x.dt),mi=minutos(x.ini),md=minutos(x.du)||60,mad=mi!==null&&mi>0&&mi<360;
-  var tit=nome+' - '+(mad?'! ':'')+(x.ev?x.ev+' - ':'')+(x.loc||'-')+(x.cid?' ('+x.cid+')':'');
+  var tit=nome+' - '+(mad?'! ':'')+[x.ev,x.loc].filter(function(s){return s}).join(' - ')+(x.cid?' ('+x.cid+')':'');
   var e={tit:tit,dia:mi===null};
   if(mi===null){e.ini=d0;e.fim=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1)}
   else{var s=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+(mi<360?1:0),0,mi),f=new Date(s.getTime()+md*6e4);
@@ -71,7 +71,7 @@ function agEvento(a,x,L){
   var pr=agNum(x.prod),hp=nh(x.hosp),pag,rc=nh(x.rec),sp=/(\d{2})\s*%/.exec(String(x.obs||''));
   if(rc==='PAGO')pag='PAGO';else if(/^ENTRADA (\d+)%/.test(rc))pag=/^ENTRADA (\d+)%/.exec(rc)[1]+'% PAGO';
   else if(x.vs instanceof Date)pag=(sp?sp[1]:'50')+'% até '+Utilities.formatDate(x.vs,TZ,'dd/MM');else pag='PÓS SHOW';
-  var ano=x.dp instanceof Date?x.dp.getFullYear():d0.getFullYear(),num=String(AG_PFX[a]||'')+('000'+(+x.n)).slice(-4);
+  var ano=d0.getFullYear(),num=String(AG_PFX[a]||'')+('000'+(+x.n)).slice(-4);
   e.num=num;
   e.desc=['Cachê: '+(br?brl(br):'-'),'Custos: '+custos,'Comissão: '+cm,'Duração: '+agHM(md),'Rider Hospitalidade: '+agTxt(x.rid),'Equipamento: '+agTxt(x.eq),
     'Hospedagem: '+(!hp||hp==='NÃO'?'Não':x.hosp+(pr?' ('+(pr+1)+' pessoas)':'')),'Produção: '+(pr?pr+(pr===1?' pessoa':' pessoas'):'não acordado'),'Pagamento: '+pag,
@@ -79,7 +79,7 @@ function agEvento(a,x,L){
   return e}
 
 /* compara: o que mudaria num evento existente */
-function agDif(ev,e){var D=[],lim=function(s){return String(s||'').replace(/<[^>]+>/g,'').replace(/\r/g,'').trim()};
+function agDif(ev,e){var D=[],lim=function(s){return String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\r/g,'').trim()};
   if(ev.getTitle()!==e.tit)D.push('título: '+ev.getTitle()+' → '+e.tit);
   if(ev.isAllDayEvent()!==e.dia||(!e.dia&&(ev.getStartTime().getTime()!==e.ini.getTime()||ev.getEndTime().getTime()!==e.fim.getTime()))||(e.dia&&agF(ev.getAllDayStartDate())!==agF(e.ini)))
     D.push('horário: '+(ev.isAllDayEvent()?'dia inteiro '+agF(ev.getAllDayStartDate()):agF(ev.getStartTime(),1)+' → '+agF(ev.getEndTime(),1))+'  ⇒  '+(e.dia?'dia inteiro '+agF(e.ini):agF(e.ini,1)+' → '+agF(e.fim,1)));
@@ -94,8 +94,14 @@ function simularAgenda(){
     var cal=agCal(a);if(!cal){rows.push([a,'','','','SEM AGENDA','não achei agenda com "'+a+'" e "DROM" no nome']);return}
     var L=agLer(a),ev=cal.getEvents(new Date(hoje.getTime()-864e5),new Date(hoje.getTime()+800*864e5)),IX={};
     ev.forEach(function(e){var k=agNo(e.getDescription());if(k)(IX[k]=IX[k]||[]).push(e)});
+    /* vínculo: evento com o mesmo Nº e mesma data; senão, evento ainda sem vínculo no mesmo dia com o local no título; senão, o do mesmo Nº */
+    var USO={},dia=function(e){return agF(e.isAllDayEvent()?e.getAllDayStartDate():new Date(e.getStartTime().getTime()-6*36e5))};   /* dia da agenda vira às 6h */
+    var achar=function(num,x){var d=agF(x.dt),lc=nh(x.loc),livre=function(e){return !USO[e.getId()]},
+        m=(IX[num]||[]).filter(function(e){return livre(e)&&dia(e)===d});
+      if(!m.length&&lc)m=ev.filter(function(e){return livre(e)&&dia(e)===d&&nh(e.getTitle()).indexOf(lc)>=0}).slice(0,1);
+      if(!m.length)m=(IX[num]||[]).filter(livre);m.forEach(function(e){USO[e.getId()]=1});return m};
     L.forEach(function(x){if(agDia(x.dt)<hoje)return;var st=nh(x.st);
-      var num=String(AG_PFX[a])+('000'+(+x.n)).slice(-4),E=IX[num]||[],lin=[a,num,agF(x.dt),x.st];
+      var num=String(AG_PFX[a])+('000'+(+x.n)).slice(-4),E=achar(num,x),lin=[a,num,agF(x.dt),x.st];
       if(st==='SHOW CANCELADO'){if(E.length){tot.apagar+=E.length;rows.push(lin.concat(['APAGAR',E.map(function(e){return e.getTitle()}).join(' | ')]))}return}
       if(st!=='SHOW CONFIRMADO')return;
       var e=agEvento(a,x,L);
