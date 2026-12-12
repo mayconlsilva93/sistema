@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: npm install --prefix tools --no-audit --no-fund
+      - name: espera o Pages publicar
+        run: bash tools/esperapages.sh
       - run: for a in */d.json dev/*/d.json; do NODE_PATH=tools/node_modules node tools/notify.mjs "${a%/d.json}" || true; done
         env:
           DROM_PIN: ${{ secrets.DROM_PIN }}
