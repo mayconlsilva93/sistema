@@ -1,22 +1,108 @@
-/* DROM · Google Agenda (arquivo agenda.gs no mesmo projeto do DROM Escrita, conta contato@dromentretenimento.com).
-   PASSO 1 (agora): diagAgenda() — SÓ LÊ. Lista as agendas da conta e uma amostra grande de eventos de cada uma,
-   para copiar o padrão de título, horário e descrição que você já usa. Não cria, não altera e não apaga nada.
-   Como rodar: no editor, escolha a função diagAgenda e clique em Executar; depois copie o "Registro de execução"
-   (ou abra a planilha que ela cria no Drive: "DROM - diagnóstico agenda") e mande para o Claude. */
+/* DROM · Google Agenda (arquivo "agenda" no mesmo projeto do DROM Escrita, conta contato@dromentretenimento.com).
+   Usa do Código.gs: ARTS, Sheet, nh, brl, TZ, DADOS, minutos.
+   diagAgenda()      — só lê: lista agendas e eventos (diagnóstico).
+   simularAgenda()   — só lê: compara os shows FUTUROS das planilhas com os eventos das agendas dos artistas e cria a planilha
+                       "DROM - simulação agenda" com o que seria criado / atualizado / apagado. Não grava nada na agenda.
+   Padrão do evento (aprovado em 11/12/2026):
+     título  "Maneira - ! Evento - Local (Cidade/UF)"  ("!" = início entre 00:01 e 05:59; sem evento: "Maneira - Local (Cidade/UF)")
+     horário início pelo INÍCIO DO SHOW (madrugada = dia seguinte; 00:00 exato = 23:59 do dia); fim = início + duração (00:00 exato = 23:59);
+             "a definir"/vazio = dia inteiro na data do show
+     descrição  Cachê / Custos / Comissão / Duração / Rider Hospitalidade / Equipamento / Hospedagem / Produção / Pagamento /
+                Contratante / Contato / Contrato / Número da proposta / Obs.
+   Regras: só shows de hoje em diante; passado nunca é tocado; evento só é apagado com "Show cancelado";
+           eventos sem "Número da proposta" (bloqueios, aniversários, agenda GERAL) nunca são tocados. */
 
+var AG_PFX={'Ramonstro':1,'Brinquinho':2,'Carloto':3,'Sena':4,'Cenoura':5,'Liquinho':6,'Maneira':7,'Amaro':8,'Josu':9,'Cadu Vieira':10};
+var AG_VISTA='mlsilva.fln@gmail.com';   /* recebe acesso de leitor às planilhas de diagnóstico/simulação */
+
+/* ---------------- diagnóstico (só leitura) ---------------- */
 function diagAgenda(){
   var hoje=new Date(),ini=new Date(hoje.getTime()-120*864e5),fim=new Date(hoje.getTime()+400*864e5);
   var cals=CalendarApp.getAllCalendars(),rows=[['agenda','id','dono?','título','início','fim','dia inteiro','local','descrição (início)','criado','atualizado']];
-  Logger.log('Agendas visíveis nesta conta: '+cals.length);
-  cals.forEach(function(c){
-    var nome=c.getName(),own=c.isOwnedByMe();Logger.log('· '+nome+(own?' (dona)':' (compartilhada)')+' · '+c.getId());
-    if(/feriados|holiday|birthdays|aniversários|contatos/i.test(nome))return;
-    var ev=[];try{ev=c.getEvents(ini,fim)}catch(e){Logger.log('  erro: '+e);return}
-    Logger.log('  eventos entre '+fmt(ini)+' e '+fmt(fim)+': '+ev.length);
-    ev.slice(0,150).forEach(function(e){
-      rows.push([nome,c.getId(),own?'sim':'não',e.getTitle(),fmt(e.getStartTime(),1),fmt(e.getEndTime(),1),e.isAllDayEvent()?'sim':'não',e.getLocation(),
-        String(e.getDescription()||'').replace(/<[^>]+>/g,' ').slice(0,600),fmt(e.getDateCreated(),1),fmt(e.getLastUpdated(),1)])})});
-  var ss=SpreadsheetApp.create('DROM - diagnóstico agenda '+fmt(hoje));ss.getSheets()[0].getRange(1,1,rows.length,rows[0].length).setValues(rows);
-  Logger.log('Planilha com '+(rows.length-1)+' eventos: '+ss.getUrl())}
+  cals.forEach(function(c){var nome=c.getName(),own=c.isOwnedByMe();if(/feriados|holiday|birthdays|aniversários|contatos/i.test(nome))return;
+    var ev=[];try{ev=c.getEvents(ini,fim)}catch(e){return}
+    ev.slice(0,150).forEach(function(e){rows.push([nome,c.getId(),own?'sim':'não',e.getTitle(),agF(e.getStartTime(),1),agF(e.getEndTime(),1),e.isAllDayEvent()?'sim':'não',e.getLocation(),
+      String(e.getDescription()||'').replace(/<[^>]+>/g,' ').slice(0,600),agF(e.getDateCreated(),1),agF(e.getLastUpdated(),1)])})});
+  var ss=SpreadsheetApp.create('DROM - diagnóstico agenda '+agF(hoje));ss.getSheets()[0].getRange(1,1,rows.length,rows[0].length).setValues(rows);try{ss.addViewer(AG_VISTA)}catch(e){}
+  Logger.log('Planilha: '+ss.getUrl())}
 
-function fmt(d,h){return d?Utilities.formatDate(d,'America/Sao_Paulo',h?'dd/MM/yyyy HH:mm':'dd/MM/yyyy'):''}
+/* ---------------- utilidades ---------------- */
+function agF(d,h){return d?Utilities.formatDate(d,TZ,h?'dd/MM/yyyy HH:mm':'dd/MM/yyyy'):''}
+function agHM(m){return Math.floor(m/60)+':'+('0'+(m%60)).slice(-2)}
+function agNum(v){if(typeof v==='number')return v;var s=String(v==null?'':v).replace(/[^\d,.-]/g,'');if(!s)return null;s=s.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');var n=parseFloat(s);return isNaN(n)?null:n}
+function agTxt(v){if(v instanceof Date)return agF(v);var s=String(v==null?'':v).trim();return s||'-'}
+function agDia(d){return d instanceof Date?new Date(d.getFullYear(),d.getMonth(),d.getDate()):null}
+function agCal(a){var k=nh(a),L=CalendarApp.getAllOwnedCalendars().filter(function(c){var n=nh(c.getName());return n.indexOf(k)>=0&&n.indexOf('DROM')>=0});return L[0]||null}
+function agNo(desc){var m=/N[úu]mero da proposta:\s*(\d+)/i.exec(String(desc||'').replace(/<[^>]+>/g,' '));return m?m[1]:null}
+
+/* lê a planilha do artista: linhas com Nº e data, com os campos que o evento usa */
+function agLer(a){var S=Sheet(ARTS[a].id),sh=S.sh,n=sh.getLastRow()-DADOS+1;if(n<1)return [];
+  var lc=sh.getLastColumn(),V=sh.getRange(DADOS,1,n,lc).getValues(),c=function(t){return S.has(t)?S.col(t)-1:-1};
+  var K={n:S.cN-1,dt:c('DATA DO SHOW'),st:c('STATUS'),loc:c('LOCAL'),ev:c('EVENTO'),cid:c('CIDADE/UF'),ini:c('INÍCIO DO SHOW'),du:c('DURAÇÃO'),eq:c('EQUIPAMENTO'),obs:c('OBSERVAÇÕES'),
+    rid:c('RIDER HOSPITALIDADE'),hosp:c('HOSPEDAGEM'),prod:c('PRODUÇÃO'),cont:c('CONTRATANTE'),dp:c('DATA PROPOSTA'),br:c('CACHÊ BRUTO'),de:c('DESPESAS'),com:c('COMISSÃO'),
+    ctr:c('CONTRATO'),rec:c('CACHÊ RECEBIDO?'),vs:c('VENCIMENTO SINAL')};
+  var tel=S.has('CONTRATANTE')?S.col('CONTRATANTE'):-1;   /* telefone = coluna sem título logo à direita de CONTRATANTE */
+  return V.map(function(r){var g=function(k){return K[k]>=0?r[K[k]]:''};
+    return {n:g('n'),dt:g('dt'),st:String(g('st')||'').trim(),loc:String(g('loc')||'').trim(),ev:String(g('ev')||'').trim(),cid:String(g('cid')||'').trim(),ini:g('ini'),du:g('du'),
+      eq:g('eq'),obs:g('obs'),rid:g('rid'),hosp:String(g('hosp')||'').trim(),prod:g('prod'),cont:g('cont'),tel:tel>0&&!S.H[tel]?r[tel]:'',dp:g('dp'),br:g('br'),de:g('de'),com:g('com'),
+      ctr:g('ctr'),rec:String(g('rec')||'').trim(),vs:g('vs')}}).filter(function(x){return x.n!==''&&x.dt instanceof Date})}
+
+/* custo previsto: mediana dos custos lançados pelo artista no mesmo local (12 meses); senão, na mesma cidade; senão null */
+function agPrev(L,x){var lim=new Date(Date.now()-365*864e5),med=function(v){if(!v.length)return null;v.sort(function(a,b){return a-b});var m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2};
+  var R=L.filter(function(y){return y!==x&&nh(y.st)==='SHOW REALIZADO'&&y.dt>=lim&&agNum(y.de)!==null&&String(y.de)!==''});
+  var a=med(R.filter(function(y){return nh(y.loc)===nh(x.loc)}).map(function(y){return agNum(y.de)}));if(a!==null)return a;
+  return med(R.filter(function(y){return nh(y.cid)===nh(x.cid)}).map(function(y){return agNum(y.de)}))}
+
+/* evento no padrão */
+function agEvento(a,x,L){
+  var nome=a,d0=agDia(x.dt),mi=minutos(x.ini),md=minutos(x.du)||60,mad=mi!==null&&mi>0&&mi<360;
+  var tit=nome+' - '+(mad?'! ':'')+(x.ev?x.ev+' - ':'')+(x.loc||'-')+(x.cid?' ('+x.cid+')':'');
+  var e={tit:tit,dia:mi===null};
+  if(mi===null){e.ini=d0;e.fim=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1)}
+  else{var s=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+(mi<360?1:0),0,mi),f=new Date(s.getTime()+md*6e4);
+    if(s.getHours()===0&&s.getMinutes()===0)s=new Date(s.getTime()-6e4);if(f.getHours()===0&&f.getMinutes()===0)f=new Date(f.getTime()-6e4);e.ini=s;e.fim=f}
+  e.local=(x.loc||'')+(x.cid?', '+x.cid.replace('/',' - '):'');
+  var br=agNum(x.br),de=String(x.de)===''?null:agNum(x.de),prev=de===null?agPrev(L,x):null,cs=String(x.com==null?'':x.com).trim(),cm;
+  var custos=de!==null?brl(de):prev!==null?brl(prev)+' (previsão)':'pendentes';
+  if(/R\$/.test(cs)){var fx=agNum(cs);cm=brl(fx||0)+' (fixa)'}
+  else{var p=typeof x.com==='number'?x.com:(agNum(cs)!==null?agNum(cs)/(/%/.test(cs)?100:1):null);
+    if(p===null)cm='-';else if(p===0)cm=brl(0)+' (sem comissão)';
+    else{var base=(br||0)-(de!==null?de:(prev||0));cm=brl(Math.max(0,base)*p)+' ('+(p*100).toFixed(2).replace('.',',')+'%)'+(de===null?' (previsão)':'')}}
+  var pr=agNum(x.prod),hp=nh(x.hosp),pag,rc=nh(x.rec),sp=/(\d{2})\s*%/.exec(String(x.obs||''));
+  if(rc==='PAGO')pag='PAGO';else if(/^ENTRADA (\d+)%/.test(rc))pag=/^ENTRADA (\d+)%/.exec(rc)[1]+'% PAGO';
+  else if(x.vs instanceof Date)pag=(sp?sp[1]:'50')+'% até '+Utilities.formatDate(x.vs,TZ,'dd/MM');else pag='PÓS SHOW';
+  var ano=x.dp instanceof Date?x.dp.getFullYear():d0.getFullYear(),num=String(AG_PFX[a]||'')+('000'+(+x.n)).slice(-4);
+  e.num=num;
+  e.desc=['Cachê: '+(br?brl(br):'-'),'Custos: '+custos,'Comissão: '+cm,'Duração: '+agHM(md),'Rider Hospitalidade: '+agTxt(x.rid),'Equipamento: '+agTxt(x.eq),
+    'Hospedagem: '+(!hp||hp==='NÃO'?'Não':x.hosp+(pr?' ('+(pr+1)+' pessoas)':'')),'Produção: '+(pr?pr+(pr===1?' pessoa':' pessoas'):'não acordado'),'Pagamento: '+pag,
+    'Contratante: '+agTxt(x.cont),'Contato: '+agTxt(x.tel),'Contrato: '+agTxt(x.ctr),'Número da proposta: '+num+'/'+ano,'Obs.: '+agTxt(x.obs)].join('\n');
+  return e}
+
+/* compara: o que mudaria num evento existente */
+function agDif(ev,e){var D=[],lim=function(s){return String(s||'').replace(/<[^>]+>/g,'').replace(/\r/g,'').trim()};
+  if(ev.getTitle()!==e.tit)D.push('título: '+ev.getTitle()+' → '+e.tit);
+  if(ev.isAllDayEvent()!==e.dia||(!e.dia&&(ev.getStartTime().getTime()!==e.ini.getTime()||ev.getEndTime().getTime()!==e.fim.getTime()))||(e.dia&&agF(ev.getAllDayStartDate())!==agF(e.ini)))
+    D.push('horário: '+(ev.isAllDayEvent()?'dia inteiro '+agF(ev.getAllDayStartDate()):agF(ev.getStartTime(),1)+' → '+agF(ev.getEndTime(),1))+'  ⇒  '+(e.dia?'dia inteiro '+agF(e.ini):agF(e.ini,1)+' → '+agF(e.fim,1)));
+  var a=lim(ev.getDescription()).split('\n'),b=e.desc.split('\n'),ka={};a.forEach(function(l){var k=l.split(':')[0].trim();ka[k]=l.trim()});
+  b.forEach(function(l){var k=l.split(':')[0].trim();if((ka[k]||'')!==l)D.push((ka[k]||'('+k+': não tinha)')+' → '+l)});
+  return D}
+
+/* ---------------- simulação da 1ª passagem (só leitura) ---------------- */
+function simularAgenda(){
+  var hoje=agDia(new Date()),rows=[['artista','Nº','data do show','status','ação','o que muda / evento novo']],tot={criar:0,atualizar:0,igual:0,apagar:0,dup:0};
+  Object.keys(ARTS).forEach(function(a){if(a==='Brinquinho'||a==='Liquinho')return;
+    var cal=agCal(a);if(!cal){rows.push([a,'','','','SEM AGENDA','não achei agenda com "'+a+'" e "DROM" no nome']);return}
+    var L=agLer(a),ev=cal.getEvents(new Date(hoje.getTime()-864e5),new Date(hoje.getTime()+800*864e5)),IX={};
+    ev.forEach(function(e){var k=agNo(e.getDescription());if(k)(IX[k]=IX[k]||[]).push(e)});
+    L.forEach(function(x){if(agDia(x.dt)<hoje)return;var st=nh(x.st);
+      var num=String(AG_PFX[a])+('000'+(+x.n)).slice(-4),E=IX[num]||[],lin=[a,num,agF(x.dt),x.st];
+      if(st==='SHOW CANCELADO'){if(E.length){tot.apagar+=E.length;rows.push(lin.concat(['APAGAR',E.map(function(e){return e.getTitle()}).join(' | ')]))}return}
+      if(st!=='SHOW CONFIRMADO')return;
+      var e=agEvento(a,x,L);
+      if(!E.length){tot.criar++;rows.push(lin.concat(['CRIAR',e.tit+'\n'+(e.dia?'dia inteiro '+agF(e.ini):agF(e.ini,1)+' → '+agF(e.fim,1))+'\n'+e.desc]))}
+      else{if(E.length>1){tot.dup++;rows.push(lin.concat(['DUPLICADO',E.length+' eventos com este Nº: '+E.map(function(z){return agF(z.getStartTime(),1)+' '+z.getTitle()}).join(' | ')]))}
+        var D=agDif(E[0],e);if(D.length){tot.atualizar++;rows.push(lin.concat(['ATUALIZAR',D.join('\n')]))}else tot.igual++}})});
+  rows.splice(1,0,['RESUMO','','','','','criar '+tot.criar+' · atualizar '+tot.atualizar+' · já iguais '+tot.igual+' · apagar (cancelados) '+tot.apagar+' · duplicados '+tot.dup]);
+  var ss=SpreadsheetApp.create('DROM - simulação agenda '+agF(new Date(),1));var sh=ss.getSheets()[0];sh.getRange(1,1,rows.length,6).setValues(rows);sh.setFrozenRows(1);
+  sh.setColumnWidth(6,700);sh.getRange(1,1,rows.length,6).setWrap(true).setVerticalAlignment('top');try{ss.addViewer(AG_VISTA)}catch(e){}
+  Logger.log(rows[1][5]);Logger.log('Planilha: '+ss.getUrl())}
