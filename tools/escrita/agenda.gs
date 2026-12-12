@@ -87,10 +87,10 @@ function agDif(ev,e){var D=[],lim=function(s){return String(s||'').replace(/<br\
   b.forEach(function(l){var k=l.split(':')[0].trim();if((ka[k]||'')!==l)D.push((ka[k]||'('+k+': não tinha)')+' → '+l)});
   return D}
 
-/* ---------------- simulação da 1ª passagem (só leitura) ---------------- */
-function simularAgenda(){
+/* ---------------- passagem: simula (grava=false) ou aplica (grava=true) ---------------- */
+function agPassar(grava,so){
   var hoje=agDia(new Date()),rows=[['artista','Nº','data do show','status','ação','o que muda / evento novo']],tot={criar:0,atualizar:0,igual:0,apagar:0,dup:0};
-  Object.keys(ARTS).forEach(function(a){if(a==='Brinquinho'||a==='Liquinho')return;
+  Object.keys(ARTS).forEach(function(a){if(a==='Brinquinho'||a==='Liquinho')return;if(so&&so.indexOf(a)<0)return;
     var cal=agCal(a);if(!cal){rows.push([a,'','','','SEM AGENDA','não achei agenda com "'+a+'" e "DROM" no nome']);return}
     var L=agLer(a),ev=cal.getEvents(new Date(hoje.getTime()-864e5),new Date(hoje.getTime()+800*864e5)),IX={};
     ev.forEach(function(e){var k=agNo(e.getDescription());if(k)(IX[k]=IX[k]||[]).push(e)});
@@ -101,14 +101,38 @@ function simularAgenda(){
       if(!m.length&&lc)m=ev.filter(function(e){return livre(e)&&dia(e)===d&&nh(e.getTitle()).indexOf(lc)>=0}).slice(0,1);
       if(!m.length)m=(IX[num]||[]).filter(livre);m.forEach(function(e){USO[e.getId()]=1});return m};
     L.forEach(function(x){if(agDia(x.dt)<hoje)return;var st=nh(x.st);
-      var num=String(AG_PFX[a])+('000'+(+x.n)).slice(-4),E=achar(num,x),lin=[a,num,agF(x.dt),x.st];
-      if(st==='SHOW CANCELADO'){if(E.length){tot.apagar+=E.length;rows.push(lin.concat(['APAGAR',E.map(function(e){return e.getTitle()}).join(' | ')]))}return}
+      var num=String(AG_PFX[a])+('000'+(+x.n)).slice(-4),lin=[a,num,agF(x.dt),x.st];
+      if(st==='SHOW CANCELADO'){var C=(IX[num]||[]).filter(function(e){return dia(e)===agF(x.dt)});
+        if(C.length){tot.apagar+=C.length;rows.push(lin.concat(['APAGAR',C.map(function(e){return e.getTitle()}).join(' | ')]));if(grava)C.forEach(function(e){e.deleteEvent()})}return}
       if(st!=='SHOW CONFIRMADO')return;
-      var e=agEvento(a,x,L);
-      if(!E.length){tot.criar++;rows.push(lin.concat(['CRIAR',e.tit+'\n'+(e.dia?'dia inteiro '+agF(e.ini):agF(e.ini,1)+' → '+agF(e.fim,1))+'\n'+e.desc]))}
+      var E=achar(num,x),e=agEvento(a,x,L);
+      if(!E.length){tot.criar++;rows.push(lin.concat(['CRIAR',e.tit+'\n'+(e.dia?'dia inteiro '+agF(e.ini):agF(e.ini,1)+' → '+agF(e.fim,1))+'\n'+e.desc]));
+        if(grava){var o={location:e.local,description:e.desc};if(e.dia)cal.createAllDayEvent(e.tit,e.ini,o);else cal.createEvent(e.tit,e.ini,e.fim,o)}}
       else{if(E.length>1){tot.dup++;rows.push(lin.concat(['DUPLICADO',E.length+' eventos com este Nº: '+E.map(function(z){return agF(z.getStartTime(),1)+' '+z.getTitle()}).join(' | ')]))}
-        var D=agDif(E[0],e);if(D.length){tot.atualizar++;rows.push(lin.concat(['ATUALIZAR',D.join('\n')]))}else tot.igual++}})});
-  rows.splice(1,0,['RESUMO','','','','','criar '+tot.criar+' · atualizar '+tot.atualizar+' · já iguais '+tot.igual+' · apagar (cancelados) '+tot.apagar+' · duplicados '+tot.dup]);
-  var ss=SpreadsheetApp.create('DROM - simulação agenda '+agF(new Date(),1));var sh=ss.getSheets()[0];sh.getRange(1,1,rows.length,6).setValues(rows);sh.setFrozenRows(1);
+        var g=E[0],D=agDif(g,e);if(!D.length){tot.igual++;return}tot.atualizar++;rows.push(lin.concat(['ATUALIZAR',D.join('\n')]));
+        if(grava){if(g.getTitle()!==e.tit)g.setTitle(e.tit);if(e.dia)g.setAllDayDate(e.ini);else g.setTime(e.ini,e.fim);g.setDescription(e.desc);if(!String(g.getLocation()||'').trim())g.setLocation(e.local)}}})});
+  rows.splice(1,0,['RESUMO','','','','',(grava?'GRAVADO: ':'')+'criar '+tot.criar+' · atualizar '+tot.atualizar+' · já iguais '+tot.igual+' · apagar (cancelados) '+tot.apagar+' · duplicados '+tot.dup]);
+  return rows}
+
+function agPlanilha(rows,nome){var ss=SpreadsheetApp.create(nome+' '+agF(new Date(),1));var sh=ss.getSheets()[0];sh.getRange(1,1,rows.length,6).setValues(rows);sh.setFrozenRows(1);
   sh.setColumnWidth(6,700);sh.getRange(1,1,rows.length,6).setWrap(true).setVerticalAlignment('top');try{ss.addViewer(AG_VISTA)}catch(e){}
-  Logger.log(rows[1][5]);Logger.log('Planilha: '+ss.getUrl())}
+  Logger.log(rows[1][5]);Logger.log('Planilha: '+ss.getUrl());return ss.getUrl()}
+
+/* só leitura: o que a passagem faria agora */
+function simularAgenda(){agPlanilha(agPassar(false),'DROM - simulação agenda')}
+
+/* 1ª passagem de verdade (rodar uma vez, pelo editor, depois de aprovar a simulação) e instala o gatilho automático */
+function ativarAgenda(){var rows=agPassar(true);agPlanilha(rows,'DROM - agenda 1ª passagem');
+  ScriptApp.getProjectTriggers().forEach(function(t){if(t.getHandlerFunction()==='agendaTick')ScriptApp.deleteTrigger(t)});
+  ScriptApp.newTrigger('agendaTick').timeBased().everyMinutes(5).create();
+  var P=PropertiesService.getScriptProperties(),U={};Object.keys(ARTS).forEach(function(a){U[a]=DriveApp.getFileById(ARTS[a].id).getLastUpdated().getTime()});P.setProperty('AG_ULT',JSON.stringify(U));
+  Logger.log('Gatilho agendaTick instalado (a cada 5 min).')}
+
+/* automático: a cada 5 min, para cada planilha de artista alterada há pelo menos 3 min (tempo do app publicar), passa só nos shows futuros dela */
+function agendaTick(){var P=PropertiesService.getScriptProperties(),U=JSON.parse(P.getProperty('AG_ULT')||'{}'),now=Date.now(),fz=[];
+  Object.keys(ARTS).forEach(function(a){if(a==='Brinquinho'||a==='Liquinho')return;var u=DriveApp.getFileById(ARTS[a].id).getLastUpdated().getTime();
+    if(u!==U[a]&&now-u>=3*6e4){fz.push(a);U[a]=u}});
+  if(!fz.length)return;var r=agPassar(true,fz);P.setProperty('AG_ULT',JSON.stringify(U));Logger.log(fz.join(', ')+': '+r[1][5])}
+
+/* desliga a sincronização automática */
+function desativarAgenda(){ScriptApp.getProjectTriggers().forEach(function(t){if(t.getHandlerFunction()==='agendaTick')ScriptApp.deleteTrigger(t)});Logger.log('agendaTick removido')}
