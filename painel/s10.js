@@ -55,7 +55,7 @@ function anual(C){var Y=[];for(var y=C.y0;y<=C.y;y++)Y.push(y);var S=ALL.filter(
  var met=[{k:"n",t:"Shows Realizados",f:s=>1,int:1},{k:"fat",t:"Faturamento Bruto",f:s=>+s[6]||0},{k:"liq",t:"Cachê Líquido do Artista",f:s=>(+s[6]||0)-(+s[7]||0)-(+s[8]||0)},{k:"com",t:"Comissão Paga",f:s=>s[10]&&!(s[12]>0)?+s[8]||0:0}];
  var now=new Date(),R0={};met.forEach(M=>{R0[M.k]={t:M.t,int:M.int,Y:Y.map(y=>{var v=mon(y,M.f).map((x,i)=>new Date(y,i,1)>now||new Date(y,i+1,1)<=new Date(2023,4,1)?null:x);return{y:y,v:v,tot:v.reduce((a,b)=>a+b,0),s1:v.slice(0,6).reduce((a,b)=>a+b,0),s2:v.slice(6).reduce((a,b)=>a+b,0)}})}});
  var inv=(typeof INV!=="undefined"&&INV[AR[C.a]])||[],LYs=typeof LY!=="undefined"?LY:[2023,2024,2025,2026];
- var E=Y.map(y=>{var Ls=S.filter(s=>dOf(s).getFullYear()===y),n=Ls.length,fat=Ls.reduce((a,s)=>a+(+s[6]||0),0),cus=Ls.reduce((a,s)=>a+(+s[7]||0),0),com=Ls.reduce((a,s)=>a+(+s[8]||0),0),cp=R0.com.Y[y-C.y0].tot,j=LYs.indexOf(y),iv=j>=0?inv[j]:null,pend=Ls.filter(s=>s[12]>0).reduce((a,s)=>a+(+s[8]||0),0);
+ var E=Y.map(y=>{var Ls=S.filter(s=>dOf(s).getFullYear()===y),n=Ls.length,fat=Ls.reduce((a,s)=>a+(+s[6]||0),0),cus=Ls.reduce((a,s)=>a+(+s[7]||0),0),com=Ls.reduce((a,s)=>a+(+s[8]||0),0),cp=R0.com.Y[y-C.y0].tot,j=LYs.indexOf(y),iv=y===2026&&window.DROMINVR&&(window.DROMINVR[AR[C.a]]||inv[j]!=null)?(window.DROMINVR[AR[C.a]]||0):j>=0?inv[j]:null,/* 2026 = realizado na planilha financeira */pend=Ls.filter(s=>s[12]>0).reduce((a,s)=>a+(+s[8]||0),0);
   return{y:y,n:n,fat:fat,cus:cus,liq:fat-cus-com,com:com,cp:cp,pend:pend,cm:n?fat/n:null,cmr:n?com/n:null,cmp:fat?com/fat:null,inv:iv,lu:iv==null?null:cp-iv,parc:y===now.getFullYear()}});
  return{Y:Y,R:R0,E:E}}
 function gr(a,b){return a>0&&b!=null?(b-a)/a:null}

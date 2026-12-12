@@ -33,9 +33,10 @@ function go(){var T=$("tf");T.querySelectorAll(".fn-tabs button").forEach(b=>b.c
  if(SUB==="r")ORIG();else if(SUB==="c")comissao();else if(SUB==="x")fluxo();else if(SUB==="n")analitico();else resumo()}
 function carregando(id,f){var B=$(id);if(!FD||f)B.innerHTML='<p class="xr-hint">Lendo a planilha financeira…</p>';return ler(f).catch(e=>{B.innerHTML='<p class="xr-err">Não foi possível ler a planilha financeira: '+esc(e.message||e)+"</p>";throw e})}
 /* Investimentos 2023–2025 do Painel Geral = planilha financeira (FLUXO: SAÍDAS EFETIVADAS, ENVOLVIDO "DJ <artista>", CATEGORIA "Despesas com artistas").
-   2026 continua o valor manual de INV (s4.js), que só muda quando o usuário pede. A leitura começa ao abrir o Painel, em segundo plano. */
-function invFin(){if(!FD||typeof INV==="undefined")return;var I={};FD.fluxo.forEach(l=>{var d=String(l[3]);if(!/^\d{4}-/.test(d)||(l[2]&&nh(l[2])!=="EFETIVADO")||nh(l[4])!=="SAÍDA"||!/^DJ /.test(l[5])||l[6]!=="Despesas com artistas")return;
- var n=l[5].replace(/^DJ /,"").replace(/ SC$/,""),y=+d.slice(0,4);if(y<2023||y>2025)return;(I[n]=I[n]||{})[y]=(I[n][y]||0)+(+l[9]||0)});var mud=0;
+   2026: realizado = planilha; o que falta do previsto nas apresentações (INV manual em s4.js, só muda quando o usuário pede) entra como projetado. A leitura começa ao abrir o Painel, em segundo plano. */
+function invFin(){if(!FD||typeof INV==="undefined")return;var I={},R6={};FD.fluxo.forEach(l=>{var d=String(l[3]);if(!/^\d{4}-/.test(d)||(l[2]&&nh(l[2])!=="EFETIVADO")||nh(l[4])!=="SAÍDA"||!/^DJ /.test(l[5])||l[6]!=="Despesas com artistas")return;
+ var n=l[5].replace(/^DJ /,"").replace(/ SC$/,""),y=+d.slice(0,4);if(y===2026){R6[n]=(R6[n]||0)+(+l[9]||0);return}if(y<2023||y>2025)return;(I[n]=I[n]||{})[y]=(I[n][y]||0)+(+l[9]||0)});var mud=0;
+ Object.keys(R6).forEach(n=>R6[n]=Math.round(R6[n]*100)/100);if(JSON.stringify(R6)!==JSON.stringify(window.DROMINVR||null)){window.DROMINVR=R6;mud=1}
  Object.keys(I).forEach(n=>{[2023,2024,2025].forEach((y,j)=>{if(I[n][y]==null)return;var v=Math.round(I[n][y]*100)/100,a=INV[n]||(INV[n]=[null,null,null,null]);if(a[j]!==v){a[j]=v;mud=1}})});
  window.DROMINVF=I;if(mud&&typeof renderL==="function")try{renderL()}catch(e){}}
 setTimeout(()=>{ler().then(invFin).catch(()=>{})},1500);
