@@ -24,7 +24,7 @@ var ARTS={
 /* app -> planilhas (nome -> id) e operações. Cada app de artista só escreve na própria planilha; o Booker em todas + teste. */
 var APPS=(function(){
   var A={artistateste:{planilhas:{'Artista Teste':TESTE}, ops:['custos','cache'], recebidoPor:'Artista'}},
-      B={planilhas:{'Artista Teste':TESTE}, ops:['criar','editar','ler','notas','custos','cache','comissao'], rp:{'Artista Teste':'Artista'}};
+      B={planilhas:{'Artista Teste':TESTE}, ops:['criar','editar','ler','notas','custos','cache','comissao','finler','finlanc','fincom','findados'], rp:{'Artista Teste':'Artista'}};
   Object.keys(ARTS).forEach(function(n){var x=ARTS[n];
     A[x.app]={planilhas:{}, ops:['custos','cache'], recebidoPor:x.rp};A[x.app].planilhas[n]=x.id;
     B.planilhas[n]=x.id;B.rp[n]=x.rp});
@@ -57,6 +57,7 @@ function verify(env){
   if(!p.ts||Math.abs(Date.now()-p.ts)>15*60e3)throw new Error('pedido expirado (confira o relógio do aparelho)');
   if(!p.id||!/^[A-Za-z0-9_-]{8,64}$/.test(p.id))throw new Error('id inválido');
   if(p.op!=='ping'&&A.ops.indexOf(p.op)<0)throw new Error('operação não permitida para '+env.app+': '+p.op);
+  if(FIN_OPS.indexOf(p.op)>=0&&p.op!=='fincom'){if(env.app!=='booker')throw new Error('financeiro só pelo Painel/Booker');return {A:A,p:p,sid:null,app:env.app}}
   var sid=A.planilhas[p.a];if(p.op==='ping'&&sid)return {A:A,p:p,sid:sid,app:env.app};if(!sid)throw new Error('artista não liberado para '+env.app+': '+p.a);
   return {A:A,p:p,sid:sid,app:env.app}}
 
@@ -192,10 +193,11 @@ function run(env){
   var res;
   if(p.op==='ler'){res={ok:1,id:p.id,r:opLer(Sheet(v.sid),p)};return res}
   if(p.op==='notas'){res={ok:1,id:p.id,r:opNotas(Sheet(v.sid),p)};return res}
+  if(p.op==='finler'){return {ok:1,id:p.id,r:finLer()}}
   if(p.op==='ping'){return {ok:1,id:p.id,r:{app:v.app,a:p.a,ops:v.A.ops}}}   /* só confere assinatura e autorização; não lê nem grava */
   var lk=LockService.getScriptLock();if(!lk.tryLock(25000))throw new Error('planilha ocupada, tente de novo');
   try{old=C.get(ck);if(old)return JSON.parse(old);
-    var S=Sheet(v.sid),r=p.op==='custos'?opCustos(S,p):p.op==='cache'?opCache(S,p,v.A):p.op==='comissao'?opComissao(S,p):p.op==='editar'?opEditar(S,p):opCriar(S,p);
+    var S=v.sid?Sheet(v.sid):null,r=p.op==='finlanc'?finLanc(p):p.op==='findados'?finDados(p):p.op==='fincom'?finCom(S,p):p.op==='custos'?opCustos(S,p):p.op==='cache'?opCache(S,p,v.A):p.op==='comissao'?opComissao(S,p):p.op==='editar'?opEditar(S,p):opCriar(S,p);
     SpreadsheetApp.flush();res={ok:1,id:p.id,op:p.op,r:r,em:agora()}}
   finally{lk.releaseLock()}
   C.put(ck,JSON.stringify(res),21600);return res}
@@ -307,3 +309,67 @@ function carimbo(e){try{   /* mesmo comportamento dos scripts antigos de cada pl
 
 /* rode pelo editor (▶ autorizar) uma vez: pede as permissões de planilha */
 function autorizar(){CARIMBO.forEach(function(id){Logger.log(SpreadsheetApp.openById(id).getName())});Logger.log('Drive: '+DriveApp.getRootFolder().getName())}
+
+/* ---------------- FINANCEIRO (planilha "DROM - CONTROLE FINANCEIRO", do contato@) — só o Painel/Booker (app booker) ----------------
+   finler   só leitura: FLUXO, listas (DADOS / ANALÍTICO 2023 / ORIGEM), ANALÍTICO de cada ano, ORIGEM, ARTISTAS, saldo
+   finlanc  novo lançamento no FLUXO (1ª linha vazia; colunas F–M; A–E, O e Q são fórmulas)
+   fincom   acerto de comissão: confere os Nº (STATUS COMISSÃO ainda não Pago), grava a linha no FLUXO e marca Pago nos shows
+   findados lista: incluir item (categoria de entrada/saída, envolvido, origem; artista novo) ou renomear (também nos lançamentos do FLUXO) */
+var FIN='1n5caRi3XZDnIaavTqiCOXarJa0HJ5AY1DP8JhAJ0gAw',FIN_OPS=['finler','finlanc','fincom','findados'],FIN_ANOS=[2023,2024,2025,2026,2027];
+var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function finSS(){return SpreadsheetApp.openById(FIN)}
+function finAba(ss,n){var s=ss.getSheetByName(n);if(!s)throw new Error('aba '+n+' não encontrada na planilha financeira');return s}
+function finAnos(ss){return FIN_ANOS.filter(function(y){return ss.getSheetByName('ANALÍTICO '+y)})}
+function finCol(sh,c,r0,r1){return sh.getRange(c+r0+':'+c+r1).getValues().map(function(r){return r[0]})}
+function finTotal(o){var A=finCol(o,'A',3,o.getLastRow());for(var i=0;i<A.length;i++)if(nh(A[i])==='TOTAL')return i+3;throw new Error('linha Total não encontrada em ORIGEM')}
+function finListas(ss){var D=finAba(ss,'DADOS'),A=finAba(ss,'ANALÍTICO 2023'),O=finAba(ss,'ORIGEM'),t=finTotal(O),nz=function(v){return v.map(function(x){return String(x).trim()}).filter(function(x){return x})};
+  return {status:nz(finCol(D,'A',3,4)),tipo:nz(finCol(D,'B',3,4)),envolvidos:nz(D.getRange('C3:C60').getDisplayValues().map(function(r){return r[0]})),
+    entradas:nz(finCol(A,'B',8,21)),saidas:nz(finCol(A,'B',25,54)),origens:nz(finCol(O,'A',3,t-1))}}
+function finUlt(F){var n=F.getLastRow();if(n<5)return 4;var G=finCol(F,'G',5,n);for(var i=G.length-1;i>=0;i--)if(G[i]!=='')return 5+i;return 4}
+function finLer(){var ss=finSS(),F=finAba(ss,'FLUXO'),u=finUlt(F),L=[];
+  if(u>=5){var V=F.getRange(5,5,u-4,9).getValues();V.forEach(function(r,i){L.push([5+i,r[0],r[1],r[2] instanceof Date?Utilities.formatDate(r[2],TZ,'yyyy-MM-dd'):String(r[2]),r[3],r[4],r[5],r[6],r[7],typeof r[8]==='number'?r[8]:String(r[8])])})}
+  var an={};finAnos(ss).forEach(function(y){an[y]=finAba(ss,'ANALÍTICO '+y).getRange('A2:O56').getDisplayValues()});
+  var O=finAba(ss,'ORIGEM'),t=finTotal(O);
+  return {fluxo:L,listas:finListas(ss),analitico:an,origem:O.getRange(2,1,t-1,5).getDisplayValues(),artistas:finAba(ss,'ARTISTAS').getRange('A2:G21').getDisplayValues(),
+    saldo:F.getRange('O3').getDisplayValue(),em:agora()}}
+function finSerial(t){var m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(String(t||''));if(!m)throw new Error('data inválida: '+t);
+  var d=new Date(Date.UTC(+m[3],m[2]-1,+m[1]));if(d.getUTCDate()!==+m[1]||d.getUTCMonth()!==m[2]-1)throw new Error('data inválida: '+t);return (d.getTime()-Date.UTC(1899,11,30))/864e5}
+function finConf(ss,l){var Ls=finListas(ss),tem=function(L,v,o){if(L.indexOf(v)<0)throw new Error(o+' fora da lista: '+v)};
+  if(!l)throw new Error('lançamento vazio');tem(Ls.status,l.st,'STATUS');tem(Ls.tipo,l.tp,'TIPO');tem(Ls.envolvidos,l.env,'ENVOLVIDO');
+  tem(nh(l.tp)==='ENTRADA'?Ls.entradas:Ls.saidas,l.cat,'CATEGORIA');tem(Ls.origens,l.ori,'ORIGEM');
+  if(!String(l.desc||'').trim())throw new Error('descrição vazia');var v=Math.round((+l.val||0)*100)/100;if(!(v>0))throw new Error('valor inválido');
+  return [l.st,finSerial(l.dt),l.tp,l.env,l.cat,String(l.desc).trim(),l.ori,v]}
+function finLanc(p){var ss=finSS(),F=finAba(ss,'FLUXO'),lin=finConf(ss,p.l),r=finUlt(F)+1;
+  if(r>F.getMaxRows()){F.insertRowsAfter(F.getMaxRows(),100);F.getRange(r-1,1,1,F.getMaxColumns()).copyTo(F.getRange(r,1,100,F.getMaxColumns()));F.getRange(r,6,100,8).clearContent()}
+  var g=F.getRange(r,6,1,8);if(g.getValues()[0].some(function(x){return x!==''}))throw new Error('linha '+r+' do FLUXO não está vazia');
+  if(F.getRange(r,1).getFormula()===''||F.getRange(r,15).getFormula()==='')throw new Error('linha '+r+' do FLUXO sem as fórmulas (colunas A–E / O)');
+  g.setValues([lin]);SpreadsheetApp.flush();
+  return {linha:r,n:F.getRange(r,5).getValue(),saldo:F.getRange('O3').getDisplayValue()}}
+function finCom(S,p){var ns=(p.ns||[]).map(function(n){return +n});if(!ns.length)throw new Error('nenhum show marcado');
+  if(nh(p.l&&p.l.cat)!==nh('Cachê (Comissionamento)')||nh(p.l.tp)!=='ENTRADA')throw new Error('linha de comissão deve ser ENTRADA / Cachê (Comissionamento)');
+  var cs=S.col('STATUS COMISSÃO'),R=ns.map(function(n){var r=S.row(n),c=S.sh.getRange(r,cs);if(c.getFormula())throw new Error('Nº '+n+': STATUS COMISSÃO tem fórmula (edite na planilha)');
+    if(nh(c.getValue())==='PAGO')throw new Error('Nº '+n+' já está com comissão Paga');return r});
+  var f=finLanc(p);R.forEach(function(r){S.sh.getRange(r,cs).setValue('Pago');S.stamp(r)});f.ns=ns;return f}
+function finVal(sh,a1,L){var rg=sh.getRange(a1),b=SpreadsheetApp.newDataValidation().requireValueInRange(L,true).setAllowInvalid(false).build();rg.setDataValidation(b)}
+function finDados(p){var ss=finSS(),Ls=finListas(ss),nome=String(p.nome||'').trim(),lista=p.lista,F=finAba(ss,'FLUXO'),n=F.getMaxRows();
+  if(!nome)throw new Error('nome vazio');if(['entradas','saidas','envolvidos','origens'].indexOf(lista)<0)throw new Error('lista inválida');
+  var anos=finAnos(ss),sec=lista==='entradas'?[8,21]:[25,53];
+  if(p.acao==='add'){if(Ls[lista].indexOf(nome)>=0)throw new Error('já existe na lista: '+nome);
+    if(lista==='entradas'||lista==='saidas'){var A=anos.map(function(y){return finAba(ss,'ANALÍTICO '+y)}),r=0;
+      for(var i=sec[0];i<=sec[1]&&!r;i++)if(A.every(function(s){return String(s.getRange('B'+i).getValue()).trim()===''}))r=i;
+      if(!r)throw new Error('sem linha livre na seção de '+lista+' do ANALÍTICO');A.forEach(function(s){s.getRange('B'+r).setValue(nome)});return {lista:lista,nome:nome,linha:r}}
+    if(lista==='envolvidos'){var D=finAba(ss,'DADOS'),C=D.getRange('C3:C60').getDisplayValues(),k=0;for(var j=0;j<C.length;j++)if(String(C[j][0]).trim())k=j+3;
+      D.getRange('C'+(k+1)).setValue(nome);finVal(F,'I5:I'+n,D.getRange('C3:C'+(k+1)));
+      if(p.art){var AR=finAba(ss,'ARTISTAS'),B=finCol(AR,'B',3,21),q=B.indexOf('');if(q<0)throw new Error('ARTISTAS sem linha livre');q+=3;
+        AR.getRange('B'+q).setValue(nome);AR.getRange('C'+q).setFormula('=IFERROR(INDEX(ORIGEM!$C:$C,MATCH($B'+q+',ORIGEM!$A:$A,0)),"")')}
+      return {lista:lista,nome:nome,linha:k+1}}
+    var O=finAba(ss,'ORIGEM'),t=finTotal(O),u=t-1;O.insertRowBefore(u);O.getRange(u+1,1,1,O.getMaxColumns()).copyTo(O.getRange(u,1,1,O.getMaxColumns()));O.getRange(u+1,1).setValue(nome);
+    finVal(F,'L5:L'+n,O.getRange('A3:A'+(u+1)));return {lista:lista,nome:nome,linha:u+1}}
+  if(p.acao==='ren'){var ant=String(p.antigo||'').trim(),tr=0;if(Ls[lista].indexOf(ant)<0)throw new Error('não está na lista: '+ant);
+    if(Ls.entradas.concat(Ls.saidas,Ls.envolvidos,Ls.origens).indexOf(nome)>=0)throw new Error('nome já usado: '+nome);
+    var troca=function(sh,a1){var g=sh.getRange(a1),V=g.getValues(),Fm=g.getFormulas(),m=0;V.forEach(function(r,i){r.forEach(function(x,j){if(String(x).trim()===ant&&!Fm[i][j]){V[i][j]=nome;m++}})});if(m){g.setValues(V);tr+=m}};
+    var u2=finUlt(F);
+    if(lista==='entradas'||lista==='saidas'){anos.forEach(function(y){troca(finAba(ss,'ANALÍTICO '+y),'B'+sec[0]+':B'+(sec[1]+1))});if(u2>=5)troca(F,'J5:J'+u2)}
+    else{troca(finAba(ss,'DADOS'),'C3:C60');troca(finAba(ss,'ARTISTAS'),'B3:B21');var O2=finAba(ss,'ORIGEM');troca(O2,'A3:A'+(finTotal(O2)-1));if(u2>=5){troca(F,'I5:I'+u2);troca(F,'L5:L'+u2)}}
+    return {lista:lista,antigo:ant,nome:nome,trocas:tr}}
+  throw new Error('ação inválida')}
