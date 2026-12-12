@@ -42,11 +42,12 @@ function agLer(a){var S=Sheet(ARTS[a].id),sh=S.sh,n=sh.getLastRow()-DADOS+1;if(n
   var K={n:S.cN-1,dt:c('DATA DO SHOW'),st:c('STATUS'),loc:c('LOCAL'),ev:c('EVENTO'),cid:c('CIDADE/UF'),ini:c('INÍCIO DO SHOW'),du:c('DURAÇÃO'),eq:c('EQUIPAMENTO'),obs:c('OBSERVAÇÕES'),
     rid:c('RIDER HOSPITALIDADE'),hosp:c('HOSPEDAGEM'),prod:c('PRODUÇÃO'),cont:c('CONTRATANTE'),dp:c('DATA PROPOSTA'),br:c('CACHÊ BRUTO'),de:c('DESPESAS'),com:c('COMISSÃO'),
     ctr:c('CONTRATO'),rec:c('CACHÊ RECEBIDO?'),vs:c('VENCIMENTO SINAL')};
-  var tel=S.has('CONTRATANTE')?S.col('CONTRATANTE'):-1;   /* telefone = coluna sem título logo à direita de CONTRATANTE */
+  var tel=S.has('CONTRATANTE')?S.col('CONTRATANTE'):-1;
+  var cg=S.has('CHEGADA / SAÍDA NO EVENTO')?S.col('CHEGADA / SAÍDA NO EVENTO')-1:-1;   /* Cadu: chegada e, na coluna sem título à direita, saída */   /* telefone = coluna sem título logo à direita de CONTRATANTE */
   return V.map(function(r){var g=function(k){return K[k]>=0?r[K[k]]:''};
     return {n:g('n'),dt:g('dt'),st:String(g('st')||'').trim(),loc:String(g('loc')||'').trim(),ev:String(g('ev')||'').trim(),cid:String(g('cid')||'').trim(),ini:g('ini'),du:g('du'),
       eq:g('eq'),obs:g('obs'),rid:g('rid'),hosp:String(g('hosp')||'').trim(),prod:g('prod'),cont:g('cont'),tel:tel>0&&!S.H[tel]?r[tel]:'',dp:g('dp'),br:g('br'),de:g('de'),com:g('com'),
-      ctr:g('ctr'),rec:String(g('rec')||'').trim(),vs:g('vs')}}).filter(function(x){return x.n!==''&&x.dt instanceof Date})}
+      ctr:g('ctr'),rec:String(g('rec')||'').trim(),vs:g('vs'),cheg:cg>=0?r[cg]:'',said:cg>=0&&!S.H[cg+1]?r[cg+1]:''}}).filter(function(x){return x.n!==''&&x.dt instanceof Date})}
 
 /* custo previsto: mediana dos custos lançados pelo artista no mesmo local (12 meses); senão, na mesma cidade; senão null */
 function agPrev(L,x){var lim=new Date(Date.now()-365*864e5),med=function(v){if(!v.length)return null;v.sort(function(a,b){return a-b});var m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2};
@@ -56,11 +57,14 @@ function agPrev(L,x){var lim=new Date(Date.now()-365*864e5),med=function(v){if(!
 
 /* evento no padrão */
 function agEvento(a,x,L){
-  var nome=a,d0=agDia(x.dt),mi=minutos(x.ini),md=minutos(x.du)||60,mad=mi!==null&&mi>0&&mi<360;
+  var nome=a,d0=agDia(x.dt),mi=minutos(x.ini),md=minutos(x.du)||60;
+  /* Cadu: na agenda vale sempre chegada → saída do evento (quando preenchidas) */
+  var mc=minutos(x.cheg),ms=minutos(x.said),cs=mc!==null&&ms!==null;
+  var m0=cs?mc:mi,mad=m0!==null&&m0>0&&m0<360;
   var tit=nome+' - '+(mad?'! ':'')+[x.ev,x.loc].filter(function(s){return s}).join(' - ')+(x.cid?' ('+x.cid+')':'');
-  var e={tit:tit,dia:mi===null};
-  if(mi===null){e.ini=d0;e.fim=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1)}
-  else{var s=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+(mi<360?1:0),0,mi),f=new Date(s.getTime()+md*6e4);
+  var e={tit:tit,dia:m0===null};
+  if(m0===null){e.ini=d0;e.fim=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1)}
+  else{var s=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+(m0<360?1:0),0,m0),f=cs?new Date(s.getTime()+(((ms-mc)%1440+1440)%1440||1440)*6e4):new Date(s.getTime()+md*6e4);
     if(s.getHours()===0&&s.getMinutes()===0)s=new Date(s.getTime()-6e4);if(f.getHours()===0&&f.getMinutes()===0)f=new Date(f.getTime()-6e4);e.ini=s;e.fim=f}
   e.local=(x.loc||'')+(x.cid?', '+x.cid.replace('/',' - '):'');
   var br=agNum(x.br),de=String(x.de)===''?null:agNum(x.de),prev=de===null?agPrev(L,x):null,cs=String(x.com==null?'':x.com).trim(),cm;
