@@ -130,16 +130,16 @@ function analitico(f){var B=$("tfn");carregando("tfn",f).then(()=>{var ys=Object
  $("fny").onchange=()=>{AN.y=+$("fny").value;analitico()};$("fnr").onclick=()=>analitico(1)}).catch(()=>{})}
 /* Resumo: contas da aba ORIGEM agrupadas e resultado por envolvido calculado do FLUXO, com as mesmas regras da planilha:
    receitas = lançamentos EFETIVADOS até hoje com ORIGEM = nome (entrada soma, saída subtrai; igual ORIGEM "ATUAL");
-   despesas = SAÍDAS EFETIVADAS com ENVOLVIDO = nome (igual ARTISTAS "DESPESAS"); artistas descontam a coluna DESORDEM da aba ARTISTAS */
-function fxCalc(){var hj=brIso(hoje()),R={},D={},E=0,S=0,P=0,PN=0;FD.fluxo.forEach(l=>{var ef=!l[2]||nh(l[2])==="EFETIVADO",v=+l[9]||0,e=nh(l[4])==="ENTRADA",d=String(l[3]),ate=/^\d{4}-\d\d-\d\d$/.test(d)?d<=hj:true;
-  if(!ef){PN++;P+=e?v:-v;return}if(ate){R[l[8]]=(R[l[8]]||0)+(e?v:-v);if(e)E+=v;else S+=v}if(!e)D[l[5]]=(D[l[5]]||0)+v});return{R:R,D:D,E:E,S:S,P:P,PN:PN}}
+   despesas = SAÍDAS EFETIVADAS com ENVOLVIDO = nome (igual ARTISTAS "DESPESAS"); cachês DROM = parte dessas saídas na categoria "Cachê de eventos DROM" (igual ARTISTAS "CACHÊS DROM"), descontada das despesas */
+function fxCalc(){var hj=brIso(hoje()),R={},D={},Q={},E=0,S=0,P=0,PN=0;FD.fluxo.forEach(l=>{var ef=!l[2]||nh(l[2])==="EFETIVADO",v=+l[9]||0,e=nh(l[4])==="ENTRADA",d=String(l[3]),ate=/^\d{4}-\d\d-\d\d$/.test(d)?d<=hj:true;
+  if(!ef){PN++;P+=e?v:-v;return}if(ate){R[l[8]]=(R[l[8]]||0)+(e?v:-v);if(e)E+=v;else S+=v}if(!e){D[l[5]]=(D[l[5]]||0)+v;if(nh(l[6])===nh("Cachê de eventos DROM"))Q[l[5]]=(Q[l[5]]||0)+v}});return{R:R,D:D,Q:Q,E:E,S:S,P:P,PN:PN}}
 function sinal(v){return(v<0?"-":"")+brl(Math.abs(v))}
 function resumo(f){var B=$("tfs");carregando("tfs",f).then(()=>{var C=fxCalc(),hj=hoje(),O=FD.origem.filter((r,i)=>i>0&&String(r[0]).trim()),tot=O.find(r=>nh(r[0])==="TOTAL"),O2=O.filter(r=>nh(r[0])!=="TOTAL"),
   AR=FD.artistas.filter((r,i)=>i>0&&String(r[1]).trim()),AN_=AR.map(r=>r[1]),grp=n=>AN_.indexOf(n)>=0?"a":nh(n)==="DROM"||nh(n)==="MAYCON"?"e":"o",
   G={e:"Empresa",a:"Artistas",o:"Outras contas"},sv=num(FD.saldo)||0,V=FD.analitico[new Date().getFullYear()]||[],sa=(V[0]||[])[14]||"-";
  var conta=r=>{var v=num(r[2])||0;return'<div class="fn-acc"><span>'+esc(r[0])+'</span><b class="'+(v<0?"fn-ng":"")+'">'+sinal(v)+"</b></div>"},
   grupo=k=>{var L=O2.filter(r=>grp(r[0])===k);if(!L.length)return"";var s=L.reduce((t,r)=>t+(num(r[2])||0),0);return'<div class="fn-gp"><div class="fn-gph"><b>'+G[k]+'</b><span>Subtotal <b class="'+(s<0?"fn-ng":"")+'">'+sinal(s)+'</b></span></div><div class="fn-ac">'+L.map(conta).join("")+"</div></div>"};
- var arts=AR.map(r=>{var n=r[1],re=C.R[n]||0,de=C.D[n]||0,ds=num(r[4])||0,dc=de-ds;return{n:n,re:re,de:de,ds:ds,dc:dc,s:re-dc}}),mx=Math.max(1,...arts.map(a=>Math.max(a.re,a.dc))),
+ var arts=AR.map(r=>{var n=r[1],re=C.R[n]||0,de=C.D[n]||0,ds=C.Q[n]||0,dc=de-ds;return{n:n,re:re,de:de,ds:ds,dc:dc,s:re-dc}}),mx=Math.max(1,...arts.map(a=>Math.max(a.re,a.dc))),
   tA=arts.reduce((t,a)=>({re:t.re+a.re,dc:t.dc+a.dc,ds:t.ds+a.ds,s:t.s+a.s}),{re:0,dc:0,ds:0,s:0}),
   outros=FD.listas.envolvidos.concat(FD.listas.origens).filter((n,i,L)=>L.indexOf(n)===i&&grp(n)!=="a"&&nh(n)!=="DROM").map(n=>({n:n,re:C.R[n]||0,de:C.D[n]||0})).filter(o=>o.re||o.de),mo=Math.max(1,...outros.map(o=>Math.max(Math.abs(o.re),o.de)));
  var barras=(a,b,m)=>'<div class="fn-hb2"><i><u style="width:'+(Math.max(0,a)/m*100).toFixed(1)+"%;background:"+CE+'"></u></i><small>'+sinal(a)+'</small></div><div class="fn-hb2"><i><u style="width:'+(b/m*100).toFixed(1)+"%;background:"+CS+'"></u></i><small>'+brl(b)+"</small></div>";
@@ -148,9 +148,9 @@ function resumo(f){var B=$("tfs");carregando("tfs",f).then(()=>{var C=fxCalc(),h
  kpis([{l:"Entradas efetivadas",v:brl(C.E),s:"desde o início, até "+hj,t:"en"},{l:"Saídas efetivadas",v:brl(C.S),s:"desde o início, até "+hj,t:"sa"},{l:"Programados",v:sinal(C.P),s:C.PN+(C.PN===1?" lançamento ainda não efetivado":" lançamentos ainda não efetivados"),t:"wr"}])+
  '<h3 class="fn-h">Contas (aba ORIGEM)</h3>'+grupo("e")+grupo("a")+grupo("o")+
  (tot?'<div class="fn-tt"><span>Total das contas</span><b class="'+((num(tot[2])||0)<0?"fn-ng":"")+'">'+sinal(num(tot[2])||0)+"</b></div>":"")+
- '<h3 class="fn-h">Artistas: receitas x despesas</h3><div class="fn-lg"><span><i style="background:'+CE+'"></i>Receitas (comissões)</span><span><i style="background:'+CS+'"></i>Despesas corrigidas (sem Desordem)</span></div><div class="fn-ar">'+arts.map(a=>
-  '<div class="fn-arc"><div class="fn-arh"><b>'+esc(a.n)+'</b><span class="'+(a.s<0?"fn-ng":"")+'">Saldo '+sinal(a.s)+"</span></div>"+barras(a.re,a.dc,mx)+(a.ds?'<small class="fn-arn">Despesas '+brl(a.de)+" − Desordem "+brl(a.ds)+"</small>":"")+"</div>").join("")+"</div>"+
- '<div class="fn-tt fn-tt3"><span>Total artistas</span><span>Receitas <b>'+brl(tA.re)+'</b></span><span>Despesas corrigidas <b>'+brl(tA.dc)+'</b></span><span>Saldo <b class="'+(tA.s<0?"fn-ng":"")+'">'+sinal(tA.s)+"</b></span></div>"+
+ '<h3 class="fn-h">Artistas: receitas x despesas</h3><div class="fn-lg"><span><i style="background:'+CE+'"></i>Receitas (comissões)</span><span><i style="background:'+CS+'"></i>Despesas corrigidas (sem cachês DROM)</span></div><div class="fn-ar">'+arts.map(a=>
+  '<div class="fn-arc"><div class="fn-arh"><b>'+esc(a.n)+'</b><span class="'+(a.s<0?"fn-ng":"")+'">Saldo '+sinal(a.s)+"</span></div>"+barras(a.re,a.dc,mx)+(a.ds?'<small class="fn-arn">Despesas '+brl(a.de)+" − cachês DROM "+brl(a.ds)+"</small>":"")+"</div>").join("")+"</div>"+
+ '<div class="fn-tt fn-tt3"><span>Total artistas</span><span>Receitas <b>'+brl(tA.re)+'</b></span><span>Cachês DROM <b>'+brl(tA.ds)+'</b></span><span>Despesas corrigidas <b>'+brl(tA.dc)+'</b></span><span>Saldo <b class="'+(tA.s<0?"fn-ng":"")+'">'+sinal(tA.s)+"</b></span></div>"+
  (outros.length?'<h3 class="fn-h">Outros envolvidos e contas</h3><div class="fn-lg"><span><i style="background:'+CE+'"></i>Entradas (como origem)</span><span><i style="background:'+CS+'"></i>Saídas (como envolvido)</span></div><div class="fn-ar">'+outros.map(o=>
   '<div class="fn-arc"><div class="fn-arh"><b>'+esc(o.n)+'</b><span class="'+(o.re-o.de<0?"fn-ng":"")+'">Resultado '+sinal(o.re-o.de)+"</span></div>"+barras(o.re,o.de,mo)+"</div>").join("")+"</div>":"");
  $("fsr").onclick=()=>resumo(1)}).catch(()=>{})}
