@@ -41,13 +41,13 @@ function agLer(a){var S=Sheet(ARTS[a].id),sh=S.sh,n=sh.getLastRow()-DADOS+1;if(n
   var lc=sh.getLastColumn(),V=sh.getRange(DADOS,1,n,lc).getValues(),c=function(t){return S.has(t)?S.col(t)-1:-1};
   var K={n:S.cN-1,dt:c('DATA DO SHOW'),st:c('STATUS'),loc:c('LOCAL'),ev:c('EVENTO'),cid:c('CIDADE/UF'),ini:c('INÍCIO DO SHOW'),du:c('DURAÇÃO'),eq:c('EQUIPAMENTO'),obs:c('OBSERVAÇÕES'),
     rid:c('RIDER HOSPITALIDADE'),hosp:c('HOSPEDAGEM'),prod:c('PRODUÇÃO'),cont:c('CONTRATANTE'),dp:c('DATA PROPOSTA'),br:c('CACHÊ BRUTO'),de:c('DESPESAS'),com:c('COMISSÃO'),
-    ctr:c('CONTRATO'),rec:c('CACHÊ RECEBIDO?'),vs:c('VENCIMENTO SINAL')};
+    ctr:c('CONTRATO'),rec:c('CACHÊ RECEBIDO?'),vs:c('VENCIMENTO SINAL'),sc:c('STATUS COMISSÃO')};
   var tel=S.has('CONTRATANTE')?S.col('CONTRATANTE'):-1;
   var cg=S.has('CHEGADA / SAÍDA NO EVENTO')?S.col('CHEGADA / SAÍDA NO EVENTO')-1:-1;   /* Cadu: chegada e, na coluna sem título à direita, saída */   /* telefone = coluna sem título logo à direita de CONTRATANTE */
   return V.map(function(r){var g=function(k){return K[k]>=0?r[K[k]]:''};
     return {n:g('n'),dt:g('dt'),st:String(g('st')||'').trim(),loc:String(g('loc')||'').trim(),ev:String(g('ev')||'').trim(),cid:String(g('cid')||'').trim(),ini:g('ini'),du:g('du'),
       eq:g('eq'),obs:g('obs'),rid:g('rid'),hosp:String(g('hosp')||'').trim(),prod:g('prod'),cont:g('cont'),tel:tel>0&&!S.H[tel]?r[tel]:'',dp:g('dp'),br:g('br'),de:g('de'),com:g('com'),
-      ctr:g('ctr'),rec:String(g('rec')||'').trim(),vs:g('vs'),cheg:cg>=0?r[cg]:'',said:cg>=0&&!S.H[cg+1]?r[cg+1]:''}}).filter(function(x){return x.n!==''&&x.dt instanceof Date})}
+      ctr:g('ctr'),rec:String(g('rec')||'').trim(),vs:g('vs'),sc:String(g('sc')||'').trim(),cheg:cg>=0?r[cg]:'',said:cg>=0&&!S.H[cg+1]?r[cg+1]:''}}).filter(function(x){return x.n!==''&&x.dt instanceof Date})}
 
 /* custo previsto: mediana dos custos lançados pelo artista no mesmo local (12 meses); senão, na mesma cidade; senão null */
 function agPrev(L,x){var lim=new Date(Date.now()-365*864e5),med=function(v){if(!v.length)return null;v.sort(function(a,b){return a-b});var m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2};
@@ -67,9 +67,9 @@ function agEvento(a,x,L){
   else{var s=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+(m0<360?1:0),0,m0),f=cs?new Date(s.getTime()+(((ms-mc)%1440+1440)%1440||1440)*6e4):new Date(s.getTime()+md*6e4);
     if(s.getHours()===0&&s.getMinutes()===0)s=new Date(s.getTime()-6e4);if(f.getHours()===0&&f.getMinutes()===0)f=new Date(f.getTime()-6e4);e.ini=s;e.fim=f}
   e.local=(x.loc||'')+(x.cid?', '+x.cid.replace('/',' - '):'');
-  var br=agNum(x.br),de=String(x.de)===''?null:agNum(x.de),prev=de===null?agPrev(L,x):null,cs=String(x.com==null?'':x.com).trim(),cm;
+  var br=agNum(x.br),de=String(x.de)===''?(nh(x.sc)==='PAGO'?0:null):agNum(x.de),prev=de===null?agPrev(L,x):null,cs=String(x.com==null?'':x.com).trim(),cm;
   var custos=de!==null?brl(de):prev!==null?brl(prev)+' (previsão)':'pendentes';
-  if(/R\$/.test(cs)){var fx=agNum(cs);cm=brl(fx||0)+' (fixa)'}
+  if(/R\$/.test(cs)||(typeof x.com==='number'&&x.com>1)){var fx=agNum(cs);cm=brl(fx||0)+' (fixa)'}   /* Cadu: COMISSÃO em R$ (50 = R$ 50 fixos) */
   else{var p=typeof x.com==='number'?x.com:(agNum(cs)!==null?agNum(cs)/(/%/.test(cs)?100:1):null);
     if(p===null)cm='-';else if(p===0)cm=brl(0)+' (sem comissão)';
     else{var base=(br||0)-(de!==null?de:(prev||0));cm=brl(Math.max(0,base)*p)+' ('+(p*100).toFixed(2).replace('.',',')+'%)'+(de===null?' (previsão)':'')}}

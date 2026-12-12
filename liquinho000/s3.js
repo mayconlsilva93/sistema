@@ -24,11 +24,26 @@ cpg=a=>{var c=a.filter(s=>s[17]>0);return c.length>0&&c.every(s=>s[20]===1)},CPG
 BK=DD.BK,bk=(m,d)=>BK.some(x=>x[0]===m&&x[1]===d),bt=()=>{var t0=new Date(Date.now()-216e5),n0=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()).getTime(),t=BK.map(x=>new Date(B,x[0]-1,x[1]).getTime()).sort((a,b)=>a-b),r=[],g=d=>pad(new Date(d).getDate())+"/"+pad(new Date(d).getMonth()+1)+(new Date(d).getFullYear()!==t0.getFullYear()?"/"+new Date(d).getFullYear():"");t.forEach(d=>{var z=r[r.length-1];if(z&&d-z[1]===864e5)z[1]=d;else r.push([d,d])});return r.filter(z=>z[1]>=n0&&z[0]<=n0+30*864e5).map(z=>z[0]===z[1]?g(z[0]):g(z[0])+" a "+g(z[1])).join(", ")};
 S.sort((a,b)=>a[19]-b[19]||a[0]-b[0]||key(a)-key(b));
 var M0=MN;MN=[];for(var yy=B;yy<B+6;yy++)M0.forEach(n=>MN.push(n+" "+yy));var view="m",MO=S.some(s=>s[19]===CUR)?CUR:S[S.length-1][19],YR=YF(MO),tab="h",flt="T",selD=null;
-function calLink(s){var m=s[19],d=s[0],i=s[4],dates,fm=t=>{var x=new Date(t);return""+x.getUTCFullYear()+pad(x.getUTCMonth()+1)+pad(x.getUTCDate())+"T"+pad(x.getUTCHours())+pad(x.getUTCMinutes())+"00"},ym=(mm,n)=>fm(Date.UTC(B,mm-1,n)).slice(0,8);
- if(i==="a definir")dates=ym(m,d)+"/"+ym(m,d+1);
- else{var h=+i.slice(0,2),st=Date.UTC(B,m-1,d,h,+i.slice(3));if(h<6)st+=864e5;var en=st+((dromSeg(s)||{}).perm||s[5])*6e4;if(st%864e5===0)st-=6e4;if(en%864e5===0)en-=6e4;dates=fm(st)+"/"+fm(en)}
- var det=["Cachê: "+fr(s[15]),"Custos: "+cst(s,fr),"Comissão: "+cmr(s),"Duração: "+du(s[5]),"Rider Hospitalidade: "+(s[7]||"-"),"Equipamento: "+(s[6]||"-"),"Hospedagem: "+hp(s),"Produção: "+(s[9]?s[9]+" pessoas":"não acordado"),"Pagamento: PÓS SHOW","Contratante: "+(s[10]||"-"),"Contato: "+(s[11]||"-"),"Contrato: "+({S:"Sim",N:"Não",P:"Pendente"})[s[13]],"Número da proposta: "+s[14]+"/"+YF(s[19]),"Obs.: "+(s[12]||"-")].join("\n");
- return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(tit(s))+"&dates="+dates+"&ctz=America%2FSao_Paulo&location="+encodeURIComponent(loc(s))+"&details="+encodeURIComponent(det)}
+/* custos e comissão no padrão da agenda Google (tools/escrita/agenda.gs): previsão de custos = mediana dos custos lançados pelo artista no mesmo local (shows realizados, 12 meses), senão na mesma cidade */
+function agX(s){return s[27]||{}}
+function agNh(t){return String(t==null?"":t).replace(/\(.*?\)/g," ").replace(/\s+/g," ").trim().toUpperCase()}
+function agPrev(s){var lim=Date.now()-365*864e5,md=v=>{if(!v.length)return null;v.sort((a,b)=>a-b);var m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2},
+ R=S.filter(y=>y!==s&&agX(y).r&&!agX(y).cb&&y[16]!==null&&new Date(B,y[19]-1,y[0]).getTime()>=lim),a=md(R.filter(y=>agNh(y[2])===agNh(s[2])).map(y=>y[16]));
+ return a!==null?a:md(R.filter(y=>agNh(y[3])===agNh(s[3])).map(y=>y[16]))}
+function agCM(s,F){F=F||f;var x=agX(s),o={};if(!s[27]){o.cu=s[16];o.cuT=cst(s,F);o.cm=s[17]||0;o.cmT=cmx(s,F);o.pv=0;return o}
+ var de=x.cb?(x.cp?0:null):s[16],pv=de===null?agPrev(s):null;o.pv=de===null;o.cu=de!==null?de:pv;o.cuT=de!==null?F(de):pv!==null?F(pv)+" (previsão)":"pendentes";
+ if(x.f){o.cm=s[17]||0;o.cmT=F(o.cm)+" (fixa)"}else if(x.p==null){o.cm=s[17]||0;o.cmT="-"}else if(x.p===0){o.cm=0;o.cmT=F(0)+" (sem comissão)"}
+ else{o.cm=Math.max(0,(s[15]||0)-(o.cu||0))*x.p;o.cmT=F(o.cm)+" ("+(x.p*100).toFixed(2).replace(".",",")+"%)"+(o.pv?" (previsão)":"")}return o}
+function calLink(s){var x=agX(s),m=s[19],d=s[0],hm=t=>{var q=/^(\d\d?):(\d\d)/.exec(t||"");return q?+q[1]*60+ +q[2]:null},mc=hm(x.c),ms=hm(x.s),cs=mc!==null&&ms!==null,m0=cs?mc:hm(s[4]),md=s[5]||60,mad=m0!==null&&m0>0&&m0<360,dates,
+ fm=t=>{var z=new Date(t);return""+z.getUTCFullYear()+pad(z.getUTCMonth()+1)+pad(z.getUTCDate())+"T"+pad(z.getUTCHours())+pad(z.getUTCMinutes())+"00"},ym=n=>fm(Date.UTC(B,m-1,n)).slice(0,8);
+ if(m0===null)dates=ym(d)+"/"+ym(d+1);
+ else{var st=Date.UTC(B,m-1,d+(m0<360?1:0),0,m0),en=st+(cs?(((ms-mc)%1440+1440)%1440||1440):md)*6e4;if(st%864e5===0)st-=6e4;if(en%864e5===0)en-=6e4;dates=fm(st)+"/"+fm(en)}
+ var cid=s[3]==="Cidade não informada"?"":s[3],ti=NAME+" - "+(mad?"! ":"")+[s[1],s[2]].filter(Boolean).join(" - ")+(cid?" ("+cid+")":""),o=agCM(s,fr),pr=+s[9]||0,h=s[8]||"",hz=agNh(h),sp=/(\d{2})\s*%/.exec(s[12]||""),
+ pag=s[18]?"PAGO":s[21]?s[21]+"% PAGO":s[23]?(sp?sp[1]:"50")+"% até "+s[23].slice(8,10)+"/"+s[23].slice(5,7):"PÓS SHOW";
+ var det=["Cachê: "+(s[15]?fr(s[15]):"-"),"Custos: "+o.cuT,"Comissão: "+o.cmT,"Duração: "+Math.floor(md/60)+":"+pad(md%60),"Rider Hospitalidade: "+(s[7]||"-"),"Equipamento: "+(s[6]||"-"),
+  "Hospedagem: "+(!hz||hz==="NÃO"?"Não":h+(pr?" ("+(pr+1)+" pessoas)":"")),"Produção: "+(pr?pr+(pr===1?" pessoa":" pessoas"):"não acordado"),"Pagamento: "+pag,"Contratante: "+(s[10]||"-"),"Contato: "+(s[11]||"-"),
+  "Contrato: "+({S:"Sim",N:"Não",P:"Pendente"})[s[13]],"Número da proposta: "+s[14]+"/"+YF(s[19]),"Obs.: "+(s[12]||"-")].join("\n");
+ return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(ti)+"&dates="+dates+"&ctz=America%2FSao_Paulo&location="+encodeURIComponent(loc(s))+"&details="+encodeURIComponent(det)}
 /*CL*/var CL=DD.CL;/*/CL*/
 function sgb(s,r){if(!s[15]&&!s[18])return"";if(s[18]&&s[18]!=="")return'<em class="bg ok sg">✓ cachê pago</em>';if(s[21])return'<em class="bg ok sg">✓ sinal pago ('+s[21]+'%)</em>';
  if(!r&&s[23]){var p=s[23].split("-"),d=new Date(+p[0],+p[1]-1,+p[2]),t=new Date();t.setHours(0,0,0,0);return d<t?'<em class="bg wr">sinal vencido</em>':'<em class="bg mu">sinal pendente</em>'}return""}
@@ -54,11 +69,11 @@ setInterval(function(){var n=Date.now(),rd=0;document.querySelectorAll(".ag.soon
 function cdl(s){return Array.isArray(s[26])?s[26].filter(x=>x&&x[0]):[]}function cde(t){return String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";")}/* 26 = detalhe dos custos (nota de DESPESAS da planilha) */
 function cdt(s){var L=cdl(s);return L.length?'<span class="cdt" style="display:block;font-size:12px;opacity:.75;line-height:1.45;margin-top:3px">'+L.map(x=>cde(x[0])+(x[1]!=null?": "+f(x[1]):"")).join("<br>")+"</span>":""}
 function cdi(s){var L=cdl(s);return L.length?" <small class=\"cdt\">("+L.map(x=>cde(x[0])+(x[1]!=null?" "+f(x[1]):"")).join(", ")+")</small>":""}
-function card(s){var r=isR(s),mad=/^0[0-5]/.test(s[4]),ct=CT[s[13]],c=s[17],row=(k,v)=>v?"<dt>"+k+"</dt><dd>"+v+"</dd>":"";
+function card(s){var g=agCM(s),r=isR(s),mad=/^0[0-5]/.test(s[4]),ct=CT[s[13]],c=s[17],row=(k,v)=>v?"<dt>"+k+"</dt><dd>"+v+"</dd>":"";
  var sit=s[24]&&!s[18]?"Cachê: valor pendente.":s[15]===0&&!s[18]?"Sem cachê.":s[18]===null&&!r?"Cachê a receber após o show.":s[18]===null||s[18]===""?"Show realizado. Cachê ainda não recebido. Repasse previsto: "+f(s[15]-s[16]-c)+".":"Cachê recebido"+(s[18]==="pago"?"":" em "+s[18])+(c?(s[20]===0?". Comissão de "+f(c)+" pendente.":". Comissão acertada."):".");
  return'<div class="cd"><button class="hd"><div class="dt"><small>'+W[new Date(B,s[19]-1,s[0]).getDay()]+"</small><b>"+s[0]+'</b></div><div class="in"><b>'+(s[1]||s[2])+"</b><span>"+[s[1]?s[2]:"",s[3]].filter(Boolean).join(" · ")+"</span><span>"+(dromSeg(s)?dromSeg(s).txt:hm(s[4],s[5]))+'</span><em class="bg '+(r?"mu":"")+'">'+(ok(s)?"realizado":"a realizar")+'</em><em class="bg '+ct[1]+'">'+ct[0]+"</em>"+(mad?'<em class="bg wr">madrugada</em>':"")+sgb(s,r)+'</div></button><div class="dtl"><dl>'
  +row("Data",DSx(s[19],s[0])+(mad?" · madrugada":""))+row("Horário",dromSeg(s)?dromSeg(s).txt:(dromSeg(s)?dromSeg(s).txt:hm(s[4],s[5])))+(dromSeg(s)?row("Permanência",dromSeg(s).ini+" – "+dromSeg(s).fim+" ("+du(dromSeg(s).perm)+")"):"")+row("Duração",du(s[5]))+row("Equipamento",s[6])+row("Rider",s[7])+row("Hospedagem",hp(s)==="-"?"":hp(s))+row("Produção",s[9]?+s[9]+(+s[9]===1?" pessoa":" pessoas"):"")
- +row("Contratante",(s[10]||"—")+(s[11]?" · "+s[11]:""))+row("Observações",s[12])+row("Proposta","nº "+s[14]+"/"+YF(s[19]))+row("Cachê",s[24]?"valor pendente":f(s[15]))+row("Custos",(s[16]===null?(s[17]?"Pendentes":""):f(s[16]||0))+cdt(s))+row("Comissão",cm(s))+row("Líquido",f(s[15]-s[16]-c))
+ +row("Contratante",(s[10]||"—")+(s[11]?" · "+s[11]:""))+row("Observações",s[12])+row("Proposta","nº "+s[14]+"/"+YF(s[19]))+row("Cachê",s[24]?"valor pendente":f(s[15]))+row("Custos",(s[16]===null&&!s[17]&&!agX(s).p?"":g.cuT)+cdt(s))+row("Comissão",g.cmT)+row("Líquido",f((s[15]||0)-(g.cu||0)-g.cm)+(g.pv&&agX(s).p>0?" (previsão)":""))
  +pgr(s)+'</dl><div class="ac"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(loc(s))+'">Abrir no Maps</a>'+(s[11]?'<a target="_blank" rel="noopener" href="https://wa.me/55'+s[11].replace(/\D/g,"")+'">WhatsApp do contratante</a>':"")+(CL[s[14]]?'<a target="_blank" rel="noopener" href="https://drive.google.com/file/d/'+CL[s[14]]+'/view">Contrato</a>':"")+'</div></div></div>'}
 function K(t,v,s){return'<div class="k"><span>'+t+"</span><b>"+v+"</b><span>"+s+"</span></div>"}
 function grid(m){var F1=new Date(B,m-1,1).getDay(),N=new Date(B,m,0).getDate(),h="<h3>"+MN[m-1]+'</h3><div class="cal">'+["D","S","T","Q","Q","S","S"].map(x=>"<b>"+x+"</b>").join("")+"<span></span>".repeat(F1);
