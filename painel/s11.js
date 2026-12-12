@@ -15,7 +15,7 @@ var W=null,FD=null,SUB="r";
 function ew(){if(window.DROMW)return Promise.resolve();return new Promise(ok=>{var s=document.createElement("script");s.src="../ew.js";s.onload=s.onerror=ok;document.body.appendChild(s)})}
 async function w(){if(W)return W;await ew();W=await DROMW.cfg("../booker/w.json",window.DROMPK);if(!W.on)throw new Error("gravação desligada (w.json)");return W}
 async function send(op,a,d){var x=await w(),r=await x.send(op,a,d);if(!r||!r.ok)throw new Error((r&&r.err)||"sem resposta do servidor");return r.r}
-var FP=null;function ler(f){if(FD&&!f)return Promise.resolve(FD);if(FP&&!f)return FP;var p=FP=send("finler","",{}).then(r=>{if(FP===p){FD=r;FP=null}return r},e=>{if(FP===p)FP=null;throw e});return p}
+var FP=null;function ler(f){if(FD&&!f)return Promise.resolve(FD);if(FP&&!f)return FP;var p=FP=send("finler","",{}).then(r=>{if(FP===p){FD=r;FP=null;setTimeout(invFin,0)}return r},e=>{if(FP===p)FP=null;throw e});return p}
 function st(id,t,ok){var m=$(id);if(!m)return;m.textContent=t||"";m.className="xr-st"+(ok?" ok":"")}
 var CE="#2B3BFF",CS="#D9600A";
 function kpis(L){return'<div class="fn-k">'+L.map(k=>'<div class="fn-kc'+(k.t?" fn-"+k.t:"")+'"><span>'+esc(k.l)+'</span><b>'+esc(k.v)+'</b>'+(k.s?'<small>'+k.s+'</small>':"")+"</div>").join("")+"</div>"}
@@ -32,6 +32,13 @@ function bar(){var T=$("tf");if(T.dataset.fin)return;T.dataset.fin=1;T.innerHTML
 function go(){var T=$("tf");T.querySelectorAll(".fn-tabs button").forEach(b=>b.classList.toggle("on",b.dataset.s===SUB));["r","c","x","n","s"].forEach(k=>$("tf"+k).hidden=k!==SUB);
  if(SUB==="r")ORIG();else if(SUB==="c")comissao();else if(SUB==="x")fluxo();else if(SUB==="n")analitico();else resumo()}
 function carregando(id,f){var B=$(id);if(!FD||f)B.innerHTML='<p class="xr-hint">Lendo a planilha financeira…</p>';return ler(f).catch(e=>{B.innerHTML='<p class="xr-err">Não foi possível ler a planilha financeira: '+esc(e.message||e)+"</p>";throw e})}
+/* Investimentos 2023–2025 do Painel Geral = planilha financeira (FLUXO: SAÍDAS EFETIVADAS, ENVOLVIDO "DJ <artista>", CATEGORIA "Despesas com artistas").
+   2026 continua o valor manual de INV (s4.js), que só muda quando o usuário pede. A leitura começa ao abrir o Painel, em segundo plano. */
+function invFin(){if(!FD||typeof INV==="undefined")return;var I={};FD.fluxo.forEach(l=>{var d=String(l[3]);if(!/^\d{4}-/.test(d)||(l[2]&&nh(l[2])!=="EFETIVADO")||nh(l[4])!=="SAÍDA"||!/^DJ /.test(l[5])||l[6]!=="Despesas com artistas")return;
+ var n=l[5].replace(/^DJ /,"").replace(/ SC$/,""),y=+d.slice(0,4);if(y<2023||y>2025)return;(I[n]=I[n]||{})[y]=(I[n][y]||0)+(+l[9]||0)});var mud=0;
+ Object.keys(I).forEach(n=>{[2023,2024,2025].forEach((y,j)=>{if(I[n][y]==null)return;var v=Math.round(I[n][y]*100)/100,a=INV[n]||(INV[n]=[null,null,null,null]);if(a[j]!==v){a[j]=v;mud=1}})});
+ window.DROMINVF=I;if(mud&&typeof renderL==="function")try{renderL()}catch(e){}}
+setTimeout(()=>{ler().then(invFin).catch(()=>{})},1500);
 var ORIG=window.renderF;window.renderF=function(){bar();go();if(!FD)ler().catch(()=>{})}   /* já busca a planilha financeira em segundo plano */
 
 /* ---------- Comissão ---------- */
@@ -139,8 +146,8 @@ function resumo(f){var B=$("tfs");carregando("tfs",f).then(()=>{var C=fxCalc(),h
   G={e:"Empresa",a:"Artistas",o:"Outras contas"},sv=num(FD.saldo)||0,V=FD.analitico[new Date().getFullYear()]||[],sa=(V[0]||[])[14]||"-";
  var conta=r=>{var v=num(r[2])||0;return'<div class="fn-acc"><span>'+esc(r[0])+'</span><b class="'+(v<0?"fn-ng":"")+'">'+sinal(v)+"</b></div>"},
   grupo=k=>{var L=O2.filter(r=>grp(r[0])===k);if(!L.length)return"";var s=L.reduce((t,r)=>t+(num(r[2])||0),0);return'<div class="fn-gp"><div class="fn-gph"><b>'+G[k]+'</b><span>Subtotal <b class="'+(s<0?"fn-ng":"")+'">'+sinal(s)+'</b></span></div><div class="fn-ac">'+L.map(conta).join("")+"</div></div>"};
- var arts=AR.map(r=>{var n=r[1],re=C.R[n]||0,de=C.D[n]||0,ds=C.Q[n]||0,dc=de-ds;return{n:n,re:re,de:de,ds:ds,dc:dc,s:re-dc}}),mx=Math.max(1,...arts.map(a=>Math.max(a.re,a.dc))),
-  tA=arts.reduce((t,a)=>({re:t.re+a.re,dc:t.dc+a.dc,ds:t.ds+a.ds,s:t.s+a.s}),{re:0,dc:0,ds:0,s:0}),
+ var arts=AR.map(r=>{var n=r[1],re=C.R[n]||0,de=C.D[n]||0,ds=C.Q[n]||0,dc=de-ds;return{n:n,re:re,de:de,ds:ds,dc:dc,s:re-dc,s2:re-de}}),mx=Math.max(1,...arts.map(a=>Math.max(a.re,a.dc))),
+  tA=arts.reduce((t,a)=>({re:t.re+a.re,dc:t.dc+a.dc,ds:t.ds+a.ds,s:t.s+a.s,s2:t.s2+a.s2}),{re:0,dc:0,ds:0,s:0,s2:0}),
   outros=FD.listas.envolvidos.concat(FD.listas.origens).filter((n,i,L)=>L.indexOf(n)===i&&grp(n)!=="a"&&nh(n)!=="DROM").map(n=>({n:n,re:C.R[n]||0,de:C.D[n]||0})).filter(o=>o.re||o.de),mo=Math.max(1,...outros.map(o=>Math.max(Math.abs(o.re),o.de)));
  var barras=(a,b,m)=>'<div class="fn-hb2"><i><u style="width:'+(Math.max(0,a)/m*100).toFixed(1)+"%;background:"+CE+'"></u></i><small>'+sinal(a)+'</small></div><div class="fn-hb2"><i><u style="width:'+(b/m*100).toFixed(1)+"%;background:"+CS+'"></u></i><small>'+brl(b)+"</small></div>";
  B.innerHTML='<div class="xr-bar"><button type="button" id="fsr" class="fn-b2">Atualizar</button><small class="fn-em">lido da planilha em '+esc(FD.em)+'</small></div>'+
@@ -149,8 +156,8 @@ function resumo(f){var B=$("tfs");carregando("tfs",f).then(()=>{var C=fxCalc(),h
  '<h3 class="fn-h">Contas (aba ORIGEM)</h3>'+grupo("e")+grupo("a")+grupo("o")+
  (tot?'<div class="fn-tt"><span>Total das contas</span><b class="'+((num(tot[2])||0)<0?"fn-ng":"")+'">'+sinal(num(tot[2])||0)+"</b></div>":"")+
  '<h3 class="fn-h">Artistas: receitas x despesas</h3><div class="fn-lg"><span><i style="background:'+CE+'"></i>Receitas (comissões)</span><span><i style="background:'+CS+'"></i>Despesas corrigidas (sem cachês DROM)</span></div><div class="fn-ar">'+arts.map(a=>
-  '<div class="fn-arc"><div class="fn-arh"><b>'+esc(a.n)+'</b><span class="'+(a.s<0?"fn-ng":"")+'">Saldo '+sinal(a.s)+"</span></div>"+barras(a.re,a.dc,mx)+(a.ds?'<small class="fn-arn">Despesas '+brl(a.de)+" − cachês DROM "+brl(a.ds)+"</small>":"")+"</div>").join("")+"</div>"+
- '<div class="fn-tt fn-tt3"><span>Total artistas</span><span>Receitas <b>'+brl(tA.re)+'</b></span><span>Cachês DROM <b>'+brl(tA.ds)+'</b></span><span>Despesas corrigidas <b>'+brl(tA.dc)+'</b></span><span>Saldo <b class="'+(tA.s<0?"fn-ng":"")+'">'+sinal(tA.s)+"</b></span></div>"+
+  '<div class="fn-arc"><div class="fn-arh"><b>'+esc(a.n)+'</b></div><div class="fn-sd"><span>Saldo sem cachês DROM<b class="'+(a.s<0?"fn-ng":"")+'">'+sinal(a.s)+'</b></span><span>Saldo com cachês DROM<b class="'+(a.s2<0?"fn-ng":"")+'">'+sinal(a.s2)+"</b></span></div>"+barras(a.re,a.dc,mx)+(a.ds?'<small class="fn-arn">Despesas '+brl(a.de)+" − cachês DROM "+brl(a.ds)+"</small>":"")+"</div>").join("")+"</div>"+
+ '<div class="fn-tt fn-tt3"><span>Total artistas</span><span>Receitas <b>'+brl(tA.re)+'</b></span><span>Cachês DROM <b>'+brl(tA.ds)+'</b></span><span>Despesas corrigidas <b>'+brl(tA.dc)+'</b></span><span>Saldo sem cachês DROM <b class="'+(tA.s<0?"fn-ng":"")+'">'+sinal(tA.s)+'</b></span><span>Saldo com cachês DROM <b class="'+(tA.s2<0?"fn-ng":"")+'">'+sinal(tA.s2)+"</b></span></div>"+
  (outros.length?'<h3 class="fn-h">Outros envolvidos e contas</h3><div class="fn-lg"><span><i style="background:'+CE+'"></i>Entradas (como origem)</span><span><i style="background:'+CS+'"></i>Saídas (como envolvido)</span></div><div class="fn-ar">'+outros.map(o=>
   '<div class="fn-arc"><div class="fn-arh"><b>'+esc(o.n)+'</b><span class="'+(o.re-o.de<0?"fn-ng":"")+'">Resultado '+sinal(o.re-o.de)+"</span></div>"+barras(o.re,o.de,mo)+"</div>").join("")+"</div>":"");
  $("fsr").onclick=()=>resumo(1)}).catch(()=>{})}
@@ -181,7 +188,7 @@ var css=document.createElement("style");css.textContent=
 '.fn-hero{background:#0000FF;color:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:2px;margin:6px 0 10px}.fn-hero span{font-size:12px;font-weight:700;text-transform:uppercase;opacity:.85}.fn-hero b{font-size:34px;font-variant-numeric:tabular-nums}.fn-hero small{opacity:.85}'+
 '.fn-ac{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.fn-acc{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.07);display:flex;flex-direction:column;gap:2px}.fn-acc span{font-size:12px;color:#555}.fn-acc b{font-size:15px;font-variant-numeric:tabular-nums}.fn-ng{color:#c0262d}'+
 '.fn-ar{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.fn-arc{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.fn-arh{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:14px}.fn-arh span{font-size:13px;font-weight:700}.fn-hb2{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;margin:5px 0}.fn-hb2 small{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}'+
-'.fn-gp{margin:8px 0 12px}.fn-gph{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin:0 2px 6px;color:#444}.fn-gph>b{font-size:12px;text-transform:uppercase;letter-spacing:.3px}.fn-arn{display:block;font-size:11px;color:#777;margin-top:4px}'+
+'.fn-sd{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:-2px 0 8px}.fn-sd span{display:flex;flex-direction:column;font-size:11px;color:#666;background:#f6f6f8;border-radius:8px;padding:5px 8px}.fn-sd b{font-size:14px;color:#111;font-variant-numeric:tabular-nums}.fn-sd b.fn-ng{color:#c0262d}.fn-gp{margin:8px 0 12px}.fn-gph{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin:0 2px 6px;color:#444}.fn-gph>b{font-size:12px;text-transform:uppercase;letter-spacing:.3px}.fn-arn{display:block;font-size:11px;color:#777;margin-top:4px}'+
 '.fn-tt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:center;background:#111;color:#fff;border-radius:14px;padding:12px 16px;margin:10px 0 6px;font-size:14px}.fn-tt b{font-size:18px;font-variant-numeric:tabular-nums}.fn-tt .fn-ng{color:#ff8a8a}.fn-tt3 span{display:flex;gap:6px;align-items:baseline}'+
 '@media(max-width:640px){.fn-form{grid-template-columns:1fr 1fr}.fn-form .fn-wide{grid-column:1/-1}.fn-2{grid-template-columns:1fr}.fn-tabs{display:flex;overflow-x:auto}.fn-tabs button{padding:8px 10px}.fn-kc b{font-size:18px}.fn-sh{gap:8px;padding:10px}}';
 document.head.appendChild(css);
