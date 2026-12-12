@@ -9,10 +9,11 @@
              "a definir"/vazio = dia inteiro na data do show
      descrição  Cachê / Custos / Comissão / Duração / Rider Hospitalidade / Equipamento / Hospedagem / Produção / Pagamento /
                 Contratante / Contato / Contrato / Número da proposta / Obs.
-   Regras: só shows de hoje em diante; passado nunca é tocado; evento só é apagado com "Show cancelado";
+   Regras: só shows a partir de 01/12/2026 (AG_DESDE); até novembro nada muda; evento só é apagado com "Show cancelado";
            eventos sem "Número da proposta" (bloqueios, aniversários, agenda GERAL) nunca são tocados. */
 
 var AG_PFX={'Ramonstro':1,'Brinquinho':2,'Carloto':3,'Sena':4,'Cenoura':5,'Liquinho':6,'Maneira':7,'Amaro':8,'Josu':9,'Cadu Vieira':10};
+var AG_DESDE=new Date(2026,11,1);   /* shows a partir de 01/12/2026 (até novembro nada muda) */
 var AG_VISTA='mlsilva.fln@gmail.com';   /* recebe acesso de leitor às planilhas de diagnóstico/simulação */
 
 /* ---------------- diagnóstico (só leitura) ---------------- */
@@ -89,7 +90,7 @@ function agDif(ev,e){var D=[],lim=function(s){return String(s||'').replace(/<br\
 
 /* ---------------- passagem: simula (grava=false) ou aplica (grava=true) ---------------- */
 function agPassar(grava,so){
-  var hoje=agDia(new Date()),rows=[['artista','Nº','data do show','status','ação','o que muda / evento novo']],tot={criar:0,atualizar:0,igual:0,apagar:0,dup:0};
+  var hoje=AG_DESDE,rows=[['artista','Nº','data do show','status','ação','o que muda / evento novo']],tot={criar:0,atualizar:0,igual:0,apagar:0,dup:0};
   Object.keys(ARTS).forEach(function(a){if(a==='Brinquinho'||a==='Liquinho')return;if(so&&so.indexOf(a)<0)return;
     var cal=agCal(a);if(!cal){rows.push([a,'','','','SEM AGENDA','não achei agenda com "'+a+'" e "DROM" no nome']);return}
     var L=agLer(a),ev=cal.getEvents(new Date(hoje.getTime()-864e5),new Date(hoje.getTime()+800*864e5)),IX={};
