@@ -15,7 +15,7 @@ var W=null,FD=null,SUB="r";
 function ew(){if(window.DROMW)return Promise.resolve();return new Promise(ok=>{var s=document.createElement("script");s.src="../ew.js";s.onload=s.onerror=ok;document.body.appendChild(s)})}
 async function w(){if(W)return W;await ew();W=await DROMW.cfg("../booker/w.json",window.DROMPK);if(!W.on)throw new Error("gravação desligada (w.json)");return W}
 async function send(op,a,d){var x=await w(),r=await x.send(op,a,d);if(!r||!r.ok)throw new Error((r&&r.err)||"sem resposta do servidor");return r.r}
-async function ler(f){if(FD&&!f)return FD;FD=await send("finler","",{});return FD}
+var FP=null;function ler(f){if(FD&&!f)return Promise.resolve(FD);if(FP&&!f)return FP;var p=FP=send("finler","",{}).then(r=>{if(FP===p){FD=r;FP=null}return r},e=>{if(FP===p)FP=null;throw e});return p}
 function st(id,t,ok){var m=$(id);if(!m)return;m.textContent=t||"";m.className="xr-st"+(ok?" ok":"")}
 var CE="#2B3BFF",CS="#D9600A";
 function kpis(L){return'<div class="fn-k">'+L.map(k=>'<div class="fn-kc'+(k.t?" fn-"+k.t:"")+'"><span>'+esc(k.l)+'</span><b>'+esc(k.v)+'</b>'+(k.s?'<small>'+k.s+'</small>':"")+"</div>").join("")+"</div>"}
@@ -32,10 +32,10 @@ function bar(){var T=$("tf");if(T.dataset.fin)return;T.dataset.fin=1;T.innerHTML
 function go(){var T=$("tf");T.querySelectorAll(".fn-tabs button").forEach(b=>b.classList.toggle("on",b.dataset.s===SUB));["r","c","x","n","s"].forEach(k=>$("tf"+k).hidden=k!==SUB);
  if(SUB==="r")ORIG();else if(SUB==="c")comissao();else if(SUB==="x")fluxo();else if(SUB==="n")analitico();else resumo()}
 function carregando(id,f){var B=$(id);if(!FD||f)B.innerHTML='<p class="xr-hint">Lendo a planilha financeira…</p>';return ler(f).catch(e=>{B.innerHTML='<p class="xr-err">Não foi possível ler a planilha financeira: '+esc(e.message||e)+"</p>";throw e})}
-var ORIG=window.renderF;window.renderF=function(){bar();go()};
+var ORIG=window.renderF;window.renderF=function(){bar();go();if(!FD)ler().catch(()=>{})}   /* já busca a planilha financeira em segundo plano */
 
 /* ---------- Comissão ---------- */
-var CM={a:"",y:0,m:0,rows:null,sel:{}};
+var CM={a:"",y:0,m:0,rows:null,sel:{}},LC={};   /* LC: planilha do artista já lida (Atualizar lê de novo) */
 function comLinha(r,C){var g=k=>{var i=C.indexOf(k);return i<0?undefined:r[i]},pc=g("COMISSÃO"),cr=C.indexOf("COMISSÃO R$")>=0?num(g("COMISSÃO R$")):null,br=num(g("CACHÊ BRUTO"))||0,de=g("DESPESAS"),dn=de===""||de==null?null:num(de),v,tx;
  if(cr!==null){v=cr;tx=typeof pc==="number"&&pc>0&&pc<=1?(pc*100).toFixed(2).replace(".",",")+"%":"fixa"}
  else if(typeof pc==="string"&&/R\$/.test(pc)){v=num(pc)||0;tx="fixa"}else if(typeof pc==="number"&&pc>1){v=pc;tx="fixa"}
@@ -44,12 +44,12 @@ function comLinha(r,C){var g=k=>{var i=C.indexOf(k);return i<0?undefined:r[i]},p
  return {n:+g("Nº"),dt:String(g("DATA DO SHOW")||""),st:String(g("STATUS")||""),loc:String(g("LOCAL")||""),ev:String(g("EVENTO")||""),cid:String(g("CIDADE/UF")||""),br:br,de:dn,v:v,tx:tx,pago:sc==="PAGO",cp:dn===null}}
 async function comLer(){var a=CM.a,y=CM.y,m=CM.m,B=$("fcl");if(!a){B.innerHTML='<p class="xr-hint">Selecione o artista.</p>';return}
  B.innerHTML='<p class="xr-hint">Lendo a planilha de '+esc(a)+"…</p>";
- try{var R=await send("ler",a,{}),C=R.cols,pf=y+"-"+String(m).padStart(2,"0")+"-";await ler();
+ try{var fp=ler().catch(()=>null),R=LC[a]||(LC[a]=await send("ler",a,{})),C=R.cols,pf=y+"-"+String(m).padStart(2,"0")+"-";
   if(CM.a!==a||CM.y!==y||CM.m!==m)return;
   CM.rows=R.rows.map(r=>comLinha(r,C)).filter(x=>x.dt.indexOf(pf)===0&&/^SHOW (REALIZADO|CONFIRMADO)$/.test(nh(x.st))).sort((p,q)=>p.dt.localeCompare(q.dt)||p.n-q.n);
-  CM.sel={};CM.rows.forEach(x=>{if(!x.pago&&x.v>0&&nh(x.st)==="SHOW REALIZADO")CM.sel[x.n]=1});comTab()}
+  CM.sel={};CM.rows.forEach(x=>{if(!x.pago&&x.v>0&&nh(x.st)==="SHOW REALIZADO")CM.sel[x.n]=1});comTab();if(!FD)fp.then(()=>{if(FD&&CM.a===a&&CM.y===y&&CM.m===m)comTab()})}
  catch(e){B.innerHTML='<p class="xr-err">'+esc(e.message||e)+"</p>"}}
-function comDesc(){var a=CM.a,o=origDJ(a),base="Comissionamento "+MES[CM.m-1]+"/"+CM.y,k=FD.fluxo.filter(l=>String(l[7]).indexOf(base)===0&&l[8]===o).length,
+function comDesc(){if(!FD)return"";var a=CM.a,o=origDJ(a),base="Comissionamento "+MES[CM.m-1]+"/"+CM.y,k=FD.fluxo.filter(l=>String(l[7]).indexOf(base)===0&&l[8]===o).length,
  r=CM.rows.filter(x=>!x.pago&&x.v>0&&!CM.sel[x.n]).length;return base+(k===0&&r===0?"":" Parcial "+(k+1)+(k>0&&r===0?" Final":""))}
 function comTab(){var B=$("fcl"),L=CM.rows;if(!L.length){B.innerHTML='<p class="xr-hint">Nenhum show realizado ou confirmado em '+MES[CM.m-1]+"/"+CM.y+".</p>";return}
  var tot=L.filter(x=>CM.sel[x.n]).reduce((t,x)=>t+x.v,0),pg=L.filter(x=>x.pago).reduce((t,x)=>t+x.v,0),pe=L.filter(x=>!x.pago).reduce((t,x)=>t+x.v,0),o=origDJ(CM.a),all=pg+pe,ns=L.filter(x=>CM.sel[x.n]).length;
@@ -59,8 +59,8 @@ function comTab(){var B=$("fcl"),L=CM.rows;if(!L.length){B.innerHTML='<p class="
   '<span class="fn-dt"><b>'+d.slice(0,2)+'</b><small>'+MES[+d.slice(3,5)-1].slice(0,3)+'</small></span><span class="fn-si"><b>'+esc([x.ev,x.loc].filter(Boolean).join(" · ")||"-")+'</b><small>Nº '+x.n+(x.cid?" · "+esc(x.cid):"")+" · "+esc(x.st.replace(/^Show /,""))+'</small><small>Cachê '+brl(x.br)+' · Custos '+(x.de===null?'<span class="fn-w">pendentes</span>':brl(x.de))+'</small></span>'+
   '<span class="fn-sv"><b>'+brl(x.v)+'</b><small>'+esc(x.tx)+'</small>'+(x.v===0?chip("Sem comissão","mu"):x.pago?chip("Paga","ok"):chip("Pendente","wr"))+"</span></label>"}).join("")+"</div>"+
  (L.some(x=>CM.sel[x.n]&&x.cp)?'<p class="fn-w">Atenção: há show marcado com custos ainda não lançados (comissão calculada sem custos).</p>':"")+
- '<div class="fn-card"><h3 class="fn-h">Acerto</h3><div class="fn-form"><label>Data do pagamento<input id="fcd" type="date" value="'+brIso(hoje())+'"></label><label class="fn-wide">Descrição<input id="fcx" value="'+esc(comDesc())+'"></label><label>Origem<select id="fco">'+opts(FD.listas.origens,o)+'</select></label><label>Valor<input id="fcv" value="'+brl(tot)+'" readonly></label></div>'+
- '<div class="fn-prev" id="fcp"></div><div class="xr-acts"><button id="fcok" class="xr-b1"'+(tot>0?"":" disabled")+'>Confirmar acerto</button></div><div id="fcst" class="xr-st" role="status"></div></div>';
+ '<div class="fn-card"><h3 class="fn-h">Acerto</h3><div class="fn-form"><label>Data do pagamento<input id="fcd" type="date" value="'+brIso(hoje())+'"></label><label class="fn-wide">Descrição<input id="fcx" value="'+esc(comDesc())+'"></label><label>Origem<select id="fco">'+(FD?opts(FD.listas.origens,o):'<option value="">carregando…</option>')+'</select></label><label>Valor<input id="fcv" value="'+brl(tot)+'" readonly></label></div>'+
+ '<div class="fn-prev" id="fcp"></div><div class="xr-acts"><button id="fcok" class="xr-b1"'+(tot>0&&FD?"":" disabled")+'>'+(FD?"Confirmar acerto":"Carregando planilha financeira…")+'</button></div><div id="fcst" class="xr-st" role="status"></div></div>';
  B.querySelectorAll("input[data-n]").forEach(c=>c.onchange=()=>{if(c.checked)CM.sel[c.dataset.n]=1;else delete CM.sel[c.dataset.n];comTab()});
  var pv=()=>{var l=comL();$("fcp").innerHTML=linha(l)};["fcd","fcx","fco"].forEach(i=>$(i).oninput=$(i).onchange=pv);pv();
  $("fcok").onclick=comGrava}
@@ -71,11 +71,11 @@ async function comGrava(){var l=comL();if(!l.ns.length)return;if(!/^\d\d\/\d\d\/
  if(!confirm("Confirmar acerto de "+CM.a+"?\n\n"+l.ns.length+(l.ns.length===1?" show":" shows")+" (Nº "+l.ns.join(", ")+") ficam com comissão Paga.\n\nFLUXO: "+[l.st,l.dt,l.tp,l.env,l.cat,l.desc,l.ori,brl(l.val)].join(" · ")))return;
  var b=$("fcok");b.disabled=true;st("fcst","Gravando…");
  try{var r=await send("fincom",CM.a,{ns:l.ns,l:l});st("fcst","Acerto gravado: linha "+r.linha+" do FLUXO (#"+r.n+"), "+l.ns.length+(l.ns.length===1?" show marcado":" shows marcados")+" como Pago. Saldo atual: "+r.saldo+".",1);
-  FD.fluxo.push([r.linha,r.n,l.st,brIso(l.dt),l.tp,l.env,l.cat,l.desc,l.ori,l.val]);CM.rows.forEach(x=>{if(l.ns.indexOf(x.n)>=0)x.pago=true});CM.sel={};var m=$("fcst").textContent;comTab();st("fcst",m,1)}
+  FD.fluxo.push([r.linha,r.n,l.st,brIso(l.dt),l.tp,l.env,l.cat,l.desc,l.ori,l.val]);CM.rows.forEach(x=>{if(l.ns.indexOf(x.n)>=0)x.pago=true});delete LC[CM.a];CM.sel={};var m=$("fcst").textContent;comTab();st("fcst",m,1)}
  catch(e){st("fcst","Não gravou: "+(e.message||e));b.disabled=false}}
 function comissao(){var B=$("tfc");if(!B.dataset.ok){B.dataset.ok=1;var d=new Date(),pm=new Date(d.getFullYear(),d.getMonth()-1,1);CM.y=pm.getFullYear();CM.m=pm.getMonth()+1;var ys=[];for(var y=d.getFullYear()+1;y>=2023;y--)ys.push(y);
   B.innerHTML='<div class="xr-bar"><label>Artista<select id="fca"><option value="">Selecione o artista</option>'+arts().map(a=>"<option>"+esc(a)+"</option>").join("")+'</select></label><label>Mês<select id="fcm">'+MES.map((m,i)=>'<option value="'+(i+1)+'"'+(i+1===CM.m?" selected":"")+">"+m+'</option>').join("")+'</select></label><label>Ano<select id="fcy">'+ys.map(y=>"<option"+(y===CM.y?" selected":"")+">"+y+"</option>").join("")+'</select></label><button type="button" id="fcr" class="fn-b2">Atualizar</button></div><div id="fcl"></div>';
-  var ch=()=>{CM.a=$("fca").value;CM.m=+$("fcm").value;CM.y=+$("fcy").value;comLer()};["fca","fcm","fcy"].forEach(i=>$(i).onchange=ch);$("fcr").onclick=()=>{FD=null;ch()};comLer()}}
+  var ch=()=>{CM.a=$("fca").value;CM.m=+$("fcm").value;CM.y=+$("fcy").value;comLer()};["fca","fcm","fcy"].forEach(i=>$(i).onchange=ch);$("fcr").onclick=()=>{FD=null;LC={};ch()};comLer()}}
 
 /* ---------- Fluxo: novo lançamento, listas (DADOS) e lançamentos do mês ---------- */
 var FX={y:0,m:0};
