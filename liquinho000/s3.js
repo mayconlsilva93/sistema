@@ -34,13 +34,13 @@ function agCM(s,F){F=F||f;var x=agX(s),o={};if(!s[27]){o.cu=s[16];o.cuT=cst(s,F)
  var de=x.cb?(x.cp?0:null):s[16],pv=de===null?agPrev(s):null;o.pv=de===null;o.cu=de!==null?de:pv;o.cuT=de!==null?F(de):pv!==null?F(pv)+" (previsão)":"pendentes";
  if(x.f){o.cm=s[17]||0;o.cmT=F(o.cm)+" (fixa)"}else if(x.p==null){o.cm=s[17]||0;o.cmT="-"}else if(x.p===0){o.cm=0;o.cmT=F(0)+" (sem comissão)"}
  else{o.cm=Math.max(0,(s[15]||0)-(o.cu||0))*x.p;o.cmT=F(o.cm)+" ("+(x.p*100).toFixed(2).replace(".",",")+"%)"+(o.pv?" (previsão)":"")}return o}
-function calLink(s){var x=agX(s),m=s[19],d=s[0],hm=t=>{var q=/^(\d\d?):(\d\d)/.exec(t||"");return q?+q[1]*60+ +q[2]:null},mc=hm(x.c),ms=hm(x.s),cs=mc!==null&&ms!==null,m0=cs?mc:hm(s[4]),md=s[5]||60,mad=m0!==null&&m0>0&&m0<360,dates,
+function calLink(s){var x=agX(s),m=s[19],d=s[0],hm=t=>{var q=/^(\d\d?):(\d\d)/.exec(t||"");return q?+q[1]*60+ +q[2]:null},mc=hm(x.c),ms=hm(x.s),cs=mc!==null&&ms!==null,sg=typeof dromSeg=="function"?dromSeg(s):null,m0=cs?mc:sg?sg.L[0][0]%1440:hm(s[4]),md=!cs&&sg?sg.perm:s[5]||60,mad=m0!==null&&m0>0&&m0<360,dates,
  fm=t=>{var z=new Date(t);return""+z.getUTCFullYear()+pad(z.getUTCMonth()+1)+pad(z.getUTCDate())+"T"+pad(z.getUTCHours())+pad(z.getUTCMinutes())+"00"},ym=n=>fm(Date.UTC(B,m-1,n)).slice(0,8);
  if(m0===null)dates=ym(d)+"/"+ym(d+1);
  else{var st=Date.UTC(B,m-1,d+(m0<360?1:0),0,m0),en=st+(cs?(((ms-mc)%1440+1440)%1440||1440):md)*6e4;if(st%864e5===0)st-=6e4;if(en%864e5===0)en-=6e4;dates=fm(st)+"/"+fm(en)}
  var cid=s[3]==="Cidade não informada"?"":s[3],ti=NAME+" - "+(mad?"! ":"")+[s[1],s[2]].filter(Boolean).join(" - ")+(cid?" ("+cid+")":""),o=agCM(s,fr),pr=+s[9]||0,h=s[8]||"",hz=agNh(h),sp=/(\d{2})\s*%/.exec(s[12]||""),
  pag=s[18]?"PAGO":s[21]?s[21]+"% PAGO":s[23]?(sp?sp[1]:"50")+"% até "+s[23].slice(8,10)+"/"+s[23].slice(5,7):"PÓS SHOW";
- var det=["Cachê: "+(s[15]?fr(s[15]):"-"),"Custos: "+o.cuT,"Comissão: "+o.cmT,"Duração: "+Math.floor(md/60)+":"+pad(md%60),"Rider Hospitalidade: "+(s[7]||"-"),"Equipamento: "+(s[6]||"-"),
+ var det=["Cachê: "+(s[15]?fr(s[15]):"-"),"Custos: "+o.cuT,"Comissão: "+o.cmT,"Duração: "+(sg?Math.floor(sg.set/60)+":"+pad(sg.set%60)+" em "+sg.L.length+" sets ("+sg.txt+")":Math.floor(md/60)+":"+pad(md%60)),"Rider Hospitalidade: "+(s[7]||"-"),"Equipamento: "+(s[6]||"-"),
   "Hospedagem: "+(!hz||hz==="NÃO"?"Não":h+(pr?" ("+(pr+1)+" pessoas)":"")),"Produção: "+(pr?pr+(pr===1?" pessoa":" pessoas"):"não acordado"),"Pagamento: "+pag,"Contratante: "+(s[10]||"-"),"Contato: "+(s[11]||"-"),
   "Contrato: "+({S:"Sim",N:"Não",P:"Pendente"})[s[13]],"Número da proposta: "+s[14]+"/"+YF(s[19]),"Obs.: "+(s[12]||"-")].join("\n");
  return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(ti)+"&dates="+dates+"&ctz=America%2FSao_Paulo&location="+encodeURIComponent(loc(s))+"&details="+encodeURIComponent(det)}

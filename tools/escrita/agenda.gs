@@ -55,11 +55,18 @@ function agPrev(L,x){var lim=new Date(Date.now()-365*864e5),med=function(v){if(!
   var a=med(R.filter(function(y){return nh(y.loc)===nh(x.loc)}).map(function(y){return agNum(y.de)}));if(a!==null)return a;
   return med(R.filter(function(y){return nh(y.cid)===nh(x.cid)}).map(function(y){return agNum(y.de)}))}
 
+/* vários sets: "Horários: 16:00 às 18:00 e 20:00 às 20:30" nas observações (mesma leitura do app, dromSeg) */
+function agSeg(obs){var o=String(obs||''),k=o.search(/hor[áa]rios?\s*:/i);if(k<0)return null;var R=/(\d{1,2})(?:[:h](\d{2}))?\s*(?:às|as|à|até|a|-|–)\s*(\d{1,2})(?:[:h](\d{2}))?/gi,m,L=[],p=-1,t=o.slice(k);
+  while((m=R.exec(t))){var a=+m[1]*60+(+m[2]||0),b=+m[3]*60+(+m[4]||0);if(a>=1440||b>1440)continue;if(p>=0)while(a<p)a+=1440;while(b<=a)b+=1440;L.push([a,b]);p=b}
+  if(L.length<2)return null;var f=function(x){x%=1440;return ('0'+Math.floor(x/60)).slice(-2)+':'+('0'+x%60).slice(-2)};
+  return {L:L,txt:L.map(function(x){return f(x[0])+' – '+f(x[1])}).join(' · '),perm:L[L.length-1][1]-L[0][0],set:L.reduce(function(s,x){return s+x[1]-x[0]},0)}}
 /* evento no padrão */
 function agEvento(a,x,L){
   var nome=a,d0=agDia(x.dt),mi=minutos(x.ini),md=minutos(x.du)||60;
   /* Cadu: na agenda vale sempre chegada → saída do evento (quando preenchidas) */
-  var mc=minutos(x.cheg),ms=minutos(x.said),cs=mc!==null&&ms!==null;
+  var mc=minutos(x.cheg),ms=minutos(x.said),cs=mc!==null&&ms!==null,sg=agSeg(x.obs);
+  /* vários sets (sem chegada/saída): do início do 1º set ao fim do último */
+  if(!cs&&sg){mi=sg.L[0][0]%1440;md=sg.perm}
   var m0=cs?mc:mi,mad=m0!==null&&m0>0&&m0<360;
   var tit=nome+' - '+(mad?'! ':'')+[x.ev,x.loc].filter(function(s){return s}).join(' - ')+(x.cid?' ('+x.cid+')':'');
   var e={tit:tit,dia:m0===null};
@@ -78,7 +85,7 @@ function agEvento(a,x,L){
   else if(x.vs instanceof Date)pag=(sp?sp[1]:'50')+'% até '+Utilities.formatDate(x.vs,TZ,'dd/MM');else pag='PÓS SHOW';
   var ano=d0.getFullYear(),num=String(AG_PFX[a]||'')+('000'+(+x.n)).slice(-4);
   e.num=num;
-  e.desc=['Cachê: '+(br?brl(br):'-'),'Custos: '+custos,'Comissão: '+cm,'Duração: '+agHM(md),'Rider Hospitalidade: '+agTxt(x.rid),'Equipamento: '+agTxt(x.eq),
+  e.desc=['Cachê: '+(br?brl(br):'-'),'Custos: '+custos,'Comissão: '+cm,'Duração: '+(sg?agHM(sg.set)+' em '+sg.L.length+' sets ('+sg.txt+')':agHM(md)),'Rider Hospitalidade: '+agTxt(x.rid),'Equipamento: '+agTxt(x.eq),
     'Hospedagem: '+(!hp||hp==='NÃO'?'Não':x.hosp+(pr?' ('+(pr+1)+' pessoas)':'')),'Produção: '+(pr?pr+(pr===1?' pessoa':' pessoas'):'não acordado'),'Pagamento: '+pag,
     'Contratante: '+agTxt(x.cont),'Contato: '+agTxt(x.tel),'Contrato: '+agTxt(x.ctr),'Número da proposta: '+num+'/'+ano,'Obs.: '+agTxt(x.obs)].join('\n');
   return e}
